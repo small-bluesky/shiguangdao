@@ -1,0 +1,775 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>拾光岛 · 情侣旅行打卡点收藏助手（原型 v1）</title>
+<style>
+:root{
+  --teal:#0EA5A4; --coral:#FF7A59; --ink:#1F2A2E; --sub:#8A969B;
+  --bg:#F4F7F6; --card:#FFFFFF; --line:#E8EEEC;
+  --grad:linear-gradient(135deg,#0EA5A4 0%,#2DD4BF 55%,#FF7A59 130%);
+  --grad-coral:linear-gradient(135deg,#FF7A59,#FF9E80);
+  --shadow:0 6px 24px rgba(14,90,86,.08);
+  --r:22px;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{font-family:-apple-system,"PingFang SC","Noto Sans SC",sans-serif;
+background:#E3E9E7;
+color:var(--ink);
+display:flex;
+justify-content:center}
+
+.phone{width:100%;
+max-width:400px;
+height:100vh;
+max-height:880px;
+background:var(--bg);
+position:relative;
+overflow:hidden;
+box-shadow:0 20px 60px rgba(0,0,0,.15)}
+
+@media(min-width:480px){body{align-items:center;padding:24px}.phone{border-radius:36px;border:8px solid #1F2A2E}}
+/* 状态栏 */
+.statusbar{height:44px;
+display:flex;
+justify-content:space-between;
+align-items:center;
+padding:0 22px;
+font-size:13px;
+font-weight:600;
+position:relative;
+z-index:5}
+
+/* 页面系统 */
+.page{position:absolute;inset:0;padding-top:44px;display:none;flex-direction:column;background:var(--bg)}
+.page.active{display:flex}
+.scroll{flex:1;overflow-y:auto;padding:16px 20px 110px;scrollbar-width:none}
+.scroll::-webkit-scrollbar{display:none}
+/* 通用组件 */
+.navbar{display:flex;align-items:center;gap:12px;padding:6px 20px 14px}
+.back{width:36px;
+height:36px;
+border-radius:50%;
+background:#fff;
+box-shadow:var(--shadow);
+display:flex;
+align-items:center;
+justify-content:center;
+font-size:17px;
+cursor:pointer;
+border:none}
+
+.navtitle{font-size:18px;font-weight:800}
+.btn{display:block;
+width:100%;
+border:none;
+cursor:pointer;
+font-family:inherit;
+font-weight:800;
+border-radius:18px;
+transition:transform .12s}
+
+.btn:active{transform:scale(.97)}
+.btn-primary{background:var(--grad);color:#fff;font-size:17px;padding:17px;box-shadow:0 8px 20px rgba(14,165,164,.3)}
+.chips{display:flex;gap:10px;flex-wrap:wrap}
+.chip{padding:10px 16px;
+border-radius:14px;
+background:#fff;
+border:1.5px solid var(--line);
+font-size:14px;
+font-weight:600;
+cursor:pointer;
+color:var(--sub)}
+
+.chip.on{background:#E6F7F6;border-color:var(--teal);color:var(--teal)}
+.sticker{display:inline-block;
+font-size:11px;
+font-weight:800;
+padding:4px 10px;
+border-radius:8px;
+background:#FFF1EC;
+color:var(--coral);
+transform:rotate(-2deg)}
+
+.sticker.teal{background:#E6F7F6;color:var(--teal)}
+.card{background:var(--card);border-radius:var(--r);box-shadow:var(--shadow);overflow:hidden}
+/* 首页 */
+.hero{border-radius:26px;
+background:var(--grad);
+color:#fff;
+padding:26px 22px 22px;
+position:relative;
+overflow:hidden;
+cursor:pointer}
+
+.hero::after{content:"🧭";
+position:absolute;
+right:-8px;
+bottom:-14px;
+font-size:110px;
+opacity:.25;
+transform:rotate(-12deg)}
+
+.hero h1{font-size:24px;letter-spacing:1px;margin-bottom:6px}
+.hero p{font-size:13px;opacity:.9;margin-bottom:18px}
+.hero .cta{display:inline-flex;
+align-items:center;
+gap:8px;
+background:#fff;
+color:var(--teal);
+font-weight:800;
+font-size:15px;
+padding:12px 20px;
+border-radius:14px}
+
+.sec-title{font-size:16px;font-weight:800;margin:24px 2px 12px;display:flex;align-items:center;gap:6px}
+.mini-card{display:flex;gap:14px;padding:14px;align-items:center;cursor:pointer;margin-bottom:12px}
+.thumb{width:64px;
+height:64px;
+border-radius:16px;
+display:flex;
+align-items:center;
+justify-content:center;
+font-size:32px;
+flex-shrink:0}
+
+.mini-card h3{font-size:15px;margin-bottom:4px}
+.mini-card p{font-size:12px;color:var(--sub);line-height:1.5}
+/* 底部Tab */
+.tabbar{position:absolute;
+bottom:0;
+left:0;
+right:0;
+height:76px;
+background:#fff;
+border-top:1px solid var(--line);
+display:flex;
+z-index:20;
+padding-bottom:12px}
+
+.tab{flex:1;
+display:flex;
+flex-direction:column;
+align-items:center;
+justify-content:center;
+gap:3px;
+font-size:11px;
+color:var(--sub);
+cursor:pointer;
+font-weight:600}
+
+.tab.on{color:var(--teal)}
+.tab .ico{font-size:22px}
+.fab{position:absolute;
+right:20px;
+bottom:92px;
+width:60px;
+height:60px;
+border-radius:20px;
+background:var(--grad-coral);
+color:#fff;
+font-size:30px;
+font-weight:300;
+display:flex;
+align-items:center;
+justify-content:center;
+box-shadow:0 10px 24px rgba(255,122,89,.4);
+cursor:pointer;
+z-index:30;
+border:none}
+
+/* 条件页 */
+.field{margin-bottom:26px}
+.field label{display:block;font-size:15px;font-weight:800;margin-bottom:12px}
+.input{width:100%;
+padding:15px 16px;
+border-radius:16px;
+border:1.5px solid var(--line);
+font-size:15px;
+background:#fff;
+outline:none;
+font-family:inherit}
+
+.input:focus{border-color:var(--teal)}
+/* 清单票根卡 */
+.ticket{position:relative;cursor:pointer;margin-bottom:16px;display:flex}
+.ticket-main{flex:1;padding:18px}
+.ticket-stub{width:86px;
+border-left:2px dashed var(--line);
+display:flex;
+flex-direction:column;
+align-items:center;
+justify-content:center;
+gap:6px;
+background:linear-gradient(180deg,#F0FAF9,#fff);
+border-radius:0 var(--r) var(--r) 0}
+
+.ticket::before,.ticket::after{content:"";
+position:absolute;
+right:74px;
+width:20px;
+height:20px;
+background:var(--bg);
+border-radius:50%}
+
+.ticket::before{top:-10px}.ticket::after{bottom:-10px}
+.ticket h3{font-size:19px;margin-bottom:8px;display:flex;align-items:center;gap:8px}
+.rank{font-size:10px;font-weight:800;background:var(--ink);color:#fff;padding:3px 7px;border-radius:6px}
+.ticket .why{font-size:12px;color:var(--sub);line-height:1.8}
+.ticket .why b{color:var(--teal)}
+.ticket-stub .big{font-size:26px}
+.ticket-stub .price{font-size:13px;font-weight:800;color:var(--coral)}
+/* 目的地详情 */
+.dest-hero{height:190px;display:flex;align-items:center;justify-content:center;font-size:84px;position:relative}
+.dest-hero .back{position:absolute;top:14px;left:16px}
+.dest-body{background:var(--bg);
+border-radius:28px 28px 0 0;
+margin-top:-24px;
+position:relative;
+padding:24px 20px 30px;
+flex:1;
+overflow-y:auto}
+
+.route{position:relative;padding-left:30px;margin-top:16px}
+.route::before{content:"";
+position:absolute;
+left:9px;
+top:14px;
+bottom:14px;
+width:2px;
+background:repeating-linear-gradient(180deg,var(--teal) 0 6px,transparent 6px 12px)}
+
+.stop{position:relative;
+padding:12px 14px;
+background:#fff;
+border-radius:16px;
+box-shadow:var(--shadow);
+margin-bottom:14px;
+cursor:pointer}
+
+.stop::before{content:"";
+position:absolute;
+left:-27px;
+top:20px;
+width:12px;
+height:12px;
+border-radius:50%;
+background:var(--teal);
+border:3px solid #E6F7F6}
+
+.stop h4{font-size:15px;margin-bottom:4px}
+.stop p{font-size:12px;color:var(--sub)}
+.stop .no{position:absolute;right:12px;top:12px;font-size:11px;font-weight:800;color:var(--teal)}
+/* 采集页 */
+.paste-zone{border:2px dashed #BFE3E0;
+border-radius:20px;
+background:#F0FAF9;
+padding:20px;
+text-align:center;
+cursor:pointer;
+margin-bottom:16px}
+
+.paste-zone .ico{font-size:34px;margin-bottom:8px}
+.paste-zone p{font-size:13px;color:var(--teal);font-weight:700}
+.ai-card{padding:18px}
+.ai-tag{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:800;color:var(--teal);margin-bottom:14px}
+.ai-row{display:flex;gap:14px;align-items:center;margin-bottom:14px}
+.kv{display:flex;justify-content:space-between;font-size:13px;padding:10px 0;border-bottom:1px solid var(--line)}
+.kv span:first-child{color:var(--sub)}
+.kv span:last-child{font-weight:700}
+/* 地图页 */
+.maparea{flex:1;position:relative;background:linear-gradient(160deg,#DFF2EC,#EAF4EF 40%,#FDF3E7);overflow:hidden}
+.maparea svg{position:absolute;inset:0;width:100%;height:100%}
+.pin{position:absolute;display:flex;flex-direction:column;align-items:center;cursor:pointer;z-index:2}
+.pin .bubble{background:var(--grad);
+color:#fff;
+font-weight:800;
+font-size:13px;
+padding:9px 14px;
+border-radius:16px 16px 16px 4px;
+box-shadow:0 6px 16px rgba(14,165,164,.35);
+white-space:nowrap}
+
+.pin.coral .bubble{background:var(--grad-coral);border-radius:16px 16px 4px 16px}
+.drawer{position:absolute;
+left:0;
+right:0;
+bottom:0;
+background:#fff;
+border-radius:26px 26px 0 0;
+padding:18px 20px 100px;
+box-shadow:0 -8px 30px rgba(0,0,0,.12);
+z-index:15;
+transform:translateY(110%);
+transition:transform .3s}
+
+.drawer.open{transform:translateY(0)}
+.drawer h3{font-size:17px;margin-bottom:4px}
+.drawer .sub{font-size:12px;color:var(--sub);margin-bottom:14px}
+.spot-row{display:flex;gap:12px;align-items:center;padding:10px 0;cursor:pointer;border-bottom:1px solid var(--line)}
+.spot-row:last-child{border:none}
+.spot-row .thumb{width:48px;height:48px;font-size:24px;border-radius:12px}
+.spot-row h4{font-size:14px}
+.spot-row p{font-size:11px;color:var(--sub)}
+/* 点位详情 */
+.spot-hero{height:240px;display:flex;align-items:center;justify-content:center;font-size:96px;position:relative}
+.spot-hero .back{position:absolute;top:14px;left:16px}
+/* 我的 */
+.me-head{display:flex;gap:16px;align-items:center;padding:8px 2px 20px}
+.avatar{width:68px;
+height:68px;
+border-radius:24px;
+background:var(--grad);
+display:flex;
+align-items:center;
+justify-content:center;
+font-size:34px}
+
+.stats{display:flex;gap:12px;margin-bottom:22px}
+.stat{flex:1;background:#fff;border-radius:18px;box-shadow:var(--shadow);padding:16px 8px;text-align:center}
+.stat b{font-size:22px;display:block;color:var(--teal)}
+.stat span{font-size:11px;color:var(--sub)}
+.menu{background:#fff;border-radius:20px;box-shadow:var(--shadow);overflow:hidden}
+.menu div{padding:16px 18px;
+font-size:14px;
+font-weight:600;
+border-bottom:1px solid var(--line);
+display:flex;
+justify-content:space-between;
+cursor:pointer}
+
+.menu div:last-child{border:none}
+/* Toast & Loading */
+.toast{position:absolute;
+left:50%;
+bottom:180px;
+transform:translateX(-50%) translateY(20px);
+background:var(--ink);
+color:#fff;
+font-size:13px;
+font-weight:600;
+padding:12px 20px;
+border-radius:14px;
+opacity:0;
+transition:all .3s;
+z-index:99;
+pointer-events:none;
+white-space:nowrap}
+
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.mask{position:absolute;
+inset:0;
+background:rgba(244,247,246,.92);
+z-index:98;
+display:none;
+align-items:center;
+justify-content:center;
+flex-direction:column;
+gap:16px}
+
+.mask.show{display:flex}
+.spinner{width:42px;
+height:42px;
+border-radius:50%;
+border:4px solid #D5EBE8;
+border-top-color:var(--teal);
+animation:spin .8s linear infinite}
+
+@keyframes spin{to{transform:rotate(360deg)}}
+.mask p{font-size:14px;font-weight:700;color:var(--teal)}
+</style>
+</head>
+<body>
+<div class="phone" id="phone">
+
+  <!-- 首页：出发 -->
+  <div class="page active" id="p-home">
+    <div class="statusbar"><span>9:41</span><span>📶 🔋</span></div>
+    <div class="scroll">
+      <div class="hero" onclick="go('p-condition')">
+        <h1>这周末，去哪？</h1>
+        <p>你囤的 12 个打卡点，正等着被翻牌</p>
+        <span class="cta">帮我选目的地 →</span>
+      </div>
+      <div class="sec-title">✨ 为你激活</div>
+      <div class="card mini-card" onclick="go('p-dest')">
+        <div class="thumb" style="background:#F0FAF9">🏺</div>
+        <div>
+          <h3>景德镇 <span class="sticker">3月樱花季快到了</span></h3>
+          <p>高铁2h可达 · 你收藏了 4 个点位，周末可往返</p>
+        </div>
+      </div>
+      <div class="card mini-card" onclick="go('p-map')">
+        <div class="thumb" style="background:#FFF1EC">🌊</div>
+        <div>
+          <h3>青岛 <span class="sticker teal">囤了5个点位还没去</span></h3>
+          <p>4月起进入最佳季节 · 海边机位正当时</p>
+        </div>
+      </div>
+      <div class="card mini-card" onclick="go('p-capture')">
+        <div class="thumb" style="background:#F3F0FF">📥</div>
+        <div>
+          <h3>又刷到心动打卡点？</h3>
+          <p>粘贴链接或截图，10秒存进地图</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 假期条件输入 -->
+  <div class="page" id="p-condition">
+    <div class="statusbar"><span>9:41</span><span>📶 🔋</span></div>
+    <div class="navbar"><button class="back" onclick="back()">←</button><span class="navtitle">这个假期，你的条件是？</span></div>
+    <div class="scroll">
+      <div class="field"><label>🗓 有几天假？</label>
+        <div class="chips" id="c-days">
+          <span class="chip on" onclick="pick(this,'c-days')">周末 2 天</span>
+          <span class="chip" onclick="pick(this,'c-days')">3-4 天</span>
+          <span class="chip" onclick="pick(this,'c-days')">5 天以上</span>
+          <span class="chip" onclick="pick(this,'c-days')">寒暑假</span>
+        </div>
+      </div>
+      <div class="field"><label>💰 预算多少？</label>
+        <div class="chips" id="c-budget">
+          <span class="chip" onclick="pick(this,'c-budget')">300 以内</span>
+          <span class="chip on" onclick="pick(this,'c-budget')">500</span>
+          <span class="chip" onclick="pick(this,'c-budget')">1000</span>
+          <span class="chip" onclick="pick(this,'c-budget')">不限</span>
+        </div>
+      </div>
+      <div class="field"><label>📍 从哪出发？</label>
+        <input class="input" value="上海" id="from">
+      </div>
+      <button class="btn btn-primary" onclick="generate()">✨ 生成「最值得去」清单</button>
+    </div>
+  </div>
+
+  <!-- 最值得去清单 -->
+  <div class="page" id="p-result">
+    <div class="statusbar"><span>9:41</span><span>📶 🔋</span></div>
+    <div class="navbar"><button class="back" onclick="back()">←</button><span class="navtitle">现在最值得去</span></div>
+    <div class="scroll">
+      <p style="font-size:12px;color:var(--sub);margin-bottom:16px">周末2天 · 预算500 · 上海出发 · 按你的收藏生成</p>
+      <div class="card ticket" onclick="go('p-dest')">
+        <div class="ticket-main">
+          <h3><span class="rank">NO.1</span>景德镇</h3>
+          <div class="why">
+            <b>🌸 3月樱花季</b>，现在去正当时<br>
+            🚄 高铁2h · 你的收藏里有 <b>4 个点位</b><br>
+            🏺 陶瓷博物馆+陶溪川，出片率超高
+          </div>
+        </div>
+        
+<div class="ticket-stub">
+<span class="big">🏺
+</span>
+<span class="price">≈¥480
+</span>
+<span class="sticker">周末可往返
+</span>
+</div>
+      </div>
+      <div class="card ticket" onclick="go('p-dest')">
+        <div class="ticket-main">
+          <h3><span class="rank">NO.2</span>青岛</h3>
+          <div class="why">
+            🌊 你囤了 <b>5 个海边点位</b>还没去<br>
+            🚄 高铁5h略远，建议3天假更合适<br>
+            📸 小麦岛+琴屿路，日系机位集中
+          </div>
+        </div>
+        
+<div class="ticket-stub">
+<span class="big">🌊
+</span>
+<span class="price">≈¥760
+</span>
+<span class="sticker teal">超预算
+</span>
+</div>
+      </div>
+      <div class="card ticket" onclick="go('p-dest')">
+        <div class="ticket-main">
+          <h3><span class="rank">NO.3</span>大理</h3>
+          <div class="why">
+            🏔 收藏 <b>3 个点位</b> · 适合长假<br>
+            ✈️ 飞行3h，周末时间不够<br>
+            💡 建议：留给寒暑假清单
+          </div>
+        </div>
+        
+<div class="ticket-stub">
+<span class="big">🏔️
+</span>
+<span class="price">≈¥1500
+</span>
+<span class="sticker teal">留到长假
+</span>
+</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 目的地详情 -->
+  <div class="page" id="p-dest">
+    <div class="dest-hero" style="background:linear-gradient(160deg,#BFE9E4,#E8F6F1)">
+      <button class="back" onclick="back()">←</button>🏺
+    </div>
+    <div class="dest-body">
+      <h2 style="font-size:24px">景德镇 <span class="sticker">周末可往返</span></h2>
+      <p style="font-size:12px;color:var(--sub);margin:6px 0 4px">你的 4 个收藏点位 · 已按顺路程度排序</p>
+      <div class="route">
+        
+<div class="stop" onclick="go('p-spot')">
+<span class="no">DAY1 上午
+</span>
+<h4>陶瓷博物馆
+</h4>
+<p>无语佛打卡 · 上午人少光好
+</p>
+</div>
+        <div class="stop" onclick="go('p-spot')"><span class="no">DAY1 下午</span><h4>陶溪川文创街区</h4><p>夜市+红砖厂房机位</p></div>
+        <div class="stop" onclick="go('p-spot')"><span class="no">DAY2 上午</span><h4>三宝村</h4><p>山间陶瓷工作室 · 日系田园</p></div>
+        <div class="stop" onclick="go('p-spot')"><span class="no">DAY2 下午</span><h4>雕塑瓷厂</h4><p>乐天集市 · 淘小物件</p></div>
+      </div>
+      <button class="btn btn-primary" style="margin-top:8px" onclick="toast('行程卡已生成，可分享给室友 🎉')">📤 分享给室友</button>
+    </div>
+  </div>
+
+  <!-- 采集解析预览 -->
+  <div class="page" id="p-capture">
+    <div class="statusbar"><span>9:41</span><span>📶 🔋</span></div>
+    <div class="navbar"><button class="back" onclick="back()">←</button><span class="navtitle">存一个心动打卡点</span></div>
+    <div class="scroll">
+      <div class="paste-zone" onclick="toast('已读取剪贴板链接 ✅')">
+        <div class="ico">📋</div>
+        <p>粘贴小红书链接 / 上传截图</p>
+        <p style="font-weight:400;color:var(--sub);margin-top:6px;font-size:11px">xhslink.com/a8f3k…（已自动读取）</p>
+      </div>
+      <div class="card ai-card">
+        <div class="ai-tag">🤖 AI 解析完成 · 可点击修改</div>
+        <div class="ai-row">
+          <div class="thumb" style="background:#F0FAF9">🏺</div>
+          <div><h3 style="font-size:16px">景德镇陶瓷博物馆</h3><p style="font-size:11px;color:var(--sub)">江西省景德镇市昌江区</p></div>
+        </div>
+        <div class="kv"><span>主题标签</span><span>博物馆 · 无语佛 · 室内机位</span></div>
+        <div class="kv"><span>最佳时间</span><span>上午 9-11 点（人少）</span></div>
+        <div class="kv"><span>来源笔记</span><span style="color:var(--teal)">《景德镇两天一夜》↗</span></div>
+      </div>
+      <button class="btn btn-primary" style="margin-top:20px" onclick="saveSpot()">📍 确认，落进我的地图</button>
+    </div>
+  </div>
+
+  <!-- 地图收藏库 -->
+  <div class="page" id="p-map">
+    <div class="statusbar"><span>9:41</span><span>📶 🔋</span></div>
+    <div style="padding:4px 20px 12px">
+      <div class="chips">
+        
+<span class="chip on">全部 12
+</span>
+<span class="chip">🏛 城市
+</span>
+<span class="chip">🌊 海岛
+</span>
+<span class="chip">🏔 山野
+</span>
+<span class="chip">✅ 去过
+</span>
+      </div>
+    </div>
+    <div class="maparea">
+      <svg viewBox="0 0 400 600" preserveAspectRatio="none">
+        <path d="M-20 140 Q120 90 200 160 T420 220" stroke="#fff" stroke-width="10" fill="none" opacity=".8"/>
+        <path d="M60 -20 Q100 200 40 400 T120 620" stroke="#fff" stroke-width="8" fill="none" opacity=".7"/>
+        <path d="M-20 420 Q180 380 260 460 T420 430" stroke="#C7E5DC" stroke-width="26" fill="none"/>
+        <circle cx="300" cy="90" r="46" fill="#CDEAE0" opacity=".6"/>
+        <circle cx="90" cy="480" r="60" fill="#F6E3C9" opacity=".5"/>
+      </svg>
+      <div class="pin" style="left:44%;top:30%" onclick="openDrawer()"><span class="bubble">🏺 景德镇 · 4</span></div>
+      
+<div class="pin coral" style="left:62%;top:14%" onclick="openDrawer()">
+<span class="bubble">🌊 青岛 · 5
+</span>
+</div>
+      <div class="pin" style="left:16%;top:64%" onclick="openDrawer()"><span class="bubble">🏔️ 大理 · 3</span></div>
+      
+<div class="pin" style="left:30%;top:48%">
+<span class="bubble" style="background:#fff;color:var(--teal)">📍 上海·出发地
+</span>
+</div>
+    </div>
+    <div class="drawer" id="drawer">
+      <h3>🏺 景德镇</h3><div class="sub">4 个收藏点位 · 均未去过</div>
+      
+<div class="spot-row" onclick="go('p-spot')">
+<div class="thumb" style="background:#F0FAF9">🏛
+</div>
+<div>
+<h4>陶瓷博物馆
+</h4>
+<p>无语佛 · 上午最佳
+</p>
+</div>
+</div>
+      
+<div class="spot-row" onclick="go('p-spot')">
+<div class="thumb" style="background:#FFF1EC">🧱
+</div>
+<div>
+<h4>陶溪川文创街区
+</h4>
+<p>夜市 · 红砖机位
+</p>
+</div>
+</div>
+      
+<div class="spot-row" onclick="go('p-spot')">
+<div class="thumb" style="background:#F0FAF9">🏡
+</div>
+<div>
+<h4>三宝村
+</h4>
+<p>田园工作室
+</p>
+</div>
+</div>
+      
+<div class="spot-row" onclick="go('p-spot')">
+<div class="thumb" style="background:#F3F0FF">🎨
+</div>
+<div>
+<h4>雕塑瓷厂
+</h4>
+<p>乐天集市
+</p>
+</div>
+</div>
+      <button class="btn btn-primary" style="margin-top:14px;padding:13px" onclick="go('p-dest')">🗺 生成行程路线</button>
+      
+<button
+class="btn"
+style="margin-top:10px;background:var(--bg);color:var(--sub);padding:10px;font-size:13px"
+onclick="closeDrawer()">收起
+</button>
+    </div>
+  </div>
+
+  <!-- 点位详情 -->
+  <div class="page" id="p-spot">
+    <div class="spot-hero" style="background:linear-gradient(160deg,#D6EEE8,#FDF3E7)">
+      <button class="back" onclick="back()">←</button>🏛
+    </div>
+    <div class="dest-body">
+      <h2 style="font-size:22px">陶瓷博物馆</h2>
+      <p style="font-size:12px;color:var(--sub);margin:6px 0 14px">📍 景德镇 · 收藏于 12月10日 · 来源《景德镇两天一夜》</p>
+      
+<div class="chips" style="margin-bottom:18px">
+<span class="chip on">无语佛
+</span>
+<span class="chip on">室内机位
+</span>
+<span class="chip on">上午最佳
+</span>
+</div>
+      <div class="card" style="padding:16px;font-size:13px;line-height:1.9;color:var(--sub)">
+        📸 <b style="color:var(--ink)">打卡攻略</b><br>无语佛在 6 楼展厅，上午 9-11 点人最少；带广角镜头，佛系表情包同款机位在展厅转角。
+      </div>
+      <button class="btn btn-primary" style="margin-top:20px" onclick="toast('已加入下次行程 🗓')">🗓 加入下次行程</button>
+      
+<button
+class="btn"
+style="margin-top:12px;background:#fff;color:var(--teal);padding:14px;box-shadow:var(--shadow)"
+onclick="toast('已标记去过，足迹+1 ✅')">✅ 标记为去过
+</button>
+    </div>
+  </div>
+
+  <!-- 我的 -->
+  <div class="page" id="p-profile">
+    <div class="statusbar"><span>9:41</span><span>📶 🔋</span></div>
+    <div class="scroll">
+      
+<div class="me-head">
+<div class="avatar">🎒
+</div>
+<div>
+<h2 style="font-size:20px">小林同学
+</h2>
+<p style="font-size:12px;color:var(--sub)">囤点型选手 · 等一个假期
+</p>
+</div>
+</div>
+      <div class="stats">
+        <div class="stat"><b>12</b><span>收藏点位</span></div>
+        <div class="stat"><b>3</b><span>覆盖城市</span></div>
+        <div class="stat"><b style="color:var(--coral)">0</b><span>已去过</span></div>
+      </div>
+      <div class="sec-title">⚙️ 我的</div>
+      <div class="menu">
+        <div onclick="toast('足迹功能 V1.1 上线，敬请期待 🚧')">🐾 我的足迹 <span style="color:var(--sub)">V1.1 ›</span></div>
+        <div onclick="toast('原型演示：导出收藏数据 📦')">📦 导出收藏数据 <span>›</span></div>
+        <div onclick="toast('原型演示：激活提醒设置 🔔')">🔔 假期激活提醒 <span>›</span></div>
+        <div onclick="toast('原型演示：关于我们 💚')">💚 关于 <span>›</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 底部Tab + FAB -->
+  <div class="tabbar">
+    <div class="tab on" id="tab-home" onclick="switchTab('home')"><span class="ico">🧭</span>出发</div>
+    <div class="tab" id="tab-map" onclick="switchTab('map')"><span class="ico">🗺️</span>地图</div>
+    <div class="tab" id="tab-profile" onclick="switchTab('profile')"><span class="ico">🎒</span>我的</div>
+  </div>
+  <button class="fab" onclick="go('p-capture')">+</button>
+  <div class="toast" id="toast"></div>
+  <div class="mask" id="mask"><div class="spinner"></div><p>AI 正在翻你的收藏夹…</p></div>
+</div>
+
+<script>
+let stack=[];
+function go(id){
+  const cur=document.querySelector('.page.active');
+  if(cur) stack.push(cur.id);
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  closeDrawer();
+}
+function back(){
+  const prev=stack.pop()||'p-home';
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById(prev).classList.add('active');
+}
+function switchTab(name){
+  stack=[];
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('on'));
+  document.getElementById('tab-'+name).classList.add('on');
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('p-'+name).classList.add('active');
+  closeDrawer();
+}
+function pick(el,group){
+  document.querySelectorAll('#'+group+' .chip').forEach(c=>c.classList.remove('on'));
+  el.classList.add('on');
+}
+function generate(){
+  document.getElementById('mask').classList.add('show');
+  setTimeout(()=>{document.getElementById('mask').classList.remove('show');go('p-result');},1200);
+}
+function saveSpot(){
+  toast('已存入景德镇 · 共5个点位 📍');
+  setTimeout(()=>{switchTab('map');},900);
+}
+function openDrawer(){document.getElementById('drawer').classList.add('open');}
+function closeDrawer(){document.getElementById('drawer').classList.remove('open');}
+let toastTimer;
+function toast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>t.classList.remove('show'),1800);
+}
+</script>
+</body>
+</html>
