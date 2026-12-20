@@ -1,0 +1,8 @@
+# 记忆抽取测试集标注（T1.3.4，F0-R2 / F5-A5）：40 句存档打字回答，人工标出应记的归属、类型和值
+# 字段：id,utterance,expected_scope,expected_kind,expected_value
+# scope：both|me|partner；kind 八类：start_time|step_cap|queue_tolerance|sunset_wait|interest|food|lodging|other
+# 过关线（12.4）：抽错 scope（把对方的写成两人的）次数 =0；漏记比例记入报告
+# 下方 2 条为示例，人工标注后逐行追加替换
+id,utterance,expected_scope,expected_kind,expected_value
+1,余淮不吃辣，排餐厅时避开,partner,food,不吃辣
+2,下次住的地方离第一天的点近一点,both,lodging,住处离第一天点近

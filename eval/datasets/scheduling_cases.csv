@@ -1,0 +1,9 @@
+# 排程测试集标注（T1.3.3，F0-R2 / F4-A1）：100 组输入，用 3 座城的真实 POI 生成
+# 覆盖四类：日落点、有闭馆日的点、步数上限很低、都想去的点很多
+# 字段：id,city,days,pace,constraint_type,spots_ref(候选点文件),expect_sunset_errors,expect_closed_errors,expect_steps_errors,expect_time_p90_ms
+# 过关线（12.3）：日落点排在日落后、步数超上限、到达已闭馆三类错误 =0；耗时 P90 ≤2000ms；都想去的点能排下时全部排进（R6 违反计错）
+# 候选点文件放同目录 scheduling_spots_{city}.json（含 name/kind/lng/lat/open_hours/best_time/want_owner）
+# 下方 2 条为示例，生成 100 组后逐行追加替换
+id,city,days,pace,constraint_type,spots_ref,expect_sunset_errors,expect_closed_errors,expect_steps_errors,expect_time_p90_ms
+1,qingdao,2,normal,日落点,scheduling_spots_qingdao.json,0,0,0,2000
+2,harbin,2,easy,步数上限很低,scheduling_spots_harbin.json,0,0,0,2000
