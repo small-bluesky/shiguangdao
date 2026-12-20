@@ -91,7 +91,15 @@ class IlsSolver : TripSolver {
         val scheduled: MutableSet<Int> = routes.flatMapTo(mutableSetOf()) { it.seq }
     }
 
-    private class Move(val routeIdx: Int, val pos: Int, val node: Int, val ratio: Double)
+    private class Move(
+        val routeIdx: Int,
+        val pos: Int,
+        val node: Int,
+        val ratio: Double,
+        val added: Int,
+        /** 纯车程增量（不含停留；FAR 判定与换法文案「多绕 N 分钟车程」用） */
+        val detour: Int,
+    )
 
     // ---- 主流程 ----
 
@@ -129,7 +137,11 @@ class IlsSolver : TripSolver {
         best = outcome.solution
         val elapsedMs = (System.nanoTime() - t0) / 1_000_000
         val result = toResult(best, inst, request, elapsedMs, outcome.violations)
-        return result.copy(violations = outcome.violations, r6Defects = outcome.r6Defects)
+        return result.copy(
+            violations = outcome.violations,
+            r6Defects = outcome.r6Defects,
+            swaps = swapSuggestions(best, inst),
+        )
     }
 
     /** 初始解：空路线；改程时用旧解暖启动（不可行的站逐个丢弃） */
@@ -243,7 +255,7 @@ class IlsSolver : TripSolver {
             val added = max(1, leaveU + nextTravel - (prevLeave + prevNextTravel))
             val ratio = node.score.toDouble() * node.score / added
             if (best == null || ratio > best.ratio) {
-                best = Move(routeIdx, pos, u, ratio)
+                best = Move(routeIdx, pos, u, ratio, added, prevTravel + nextTravel - prevNextTravel)
             }
         }
         return best
@@ -291,7 +303,7 @@ class IlsSolver : TripSolver {
                     trial.routes[routeIdx].seq.removeAt(pos)
                     trial.routes[routeIdx].recompute(inst)
                     trial.scheduled.remove(nodeIdx)
-                    if (!insertBestUnscheduled(trial, inst, insertWant)) continue
+                    if (insertBestNode(trial, inst) { it2 -> inst.nodes[it2].want == insertWant } == null) continue
                     val (me2, partner2) = counts(trial, inst)
                     val newDiff = maxOf(me2, partner2) - minOf(me2, partner2)
                     if (newDiff < diff && totalScore(trial, inst) >= oldScore) {
@@ -327,6 +339,9 @@ class IlsSolver : TripSolver {
 
         /** 修复阶段重插预算（毫秒） */
         private const val REINSERT_BUDGET_MS = 1000L
+
+        /** FAR 阈值：插进任何一天都要多绕 30 分钟以上（技术文档 6.4） */
+        private const val FAR_DETOUR_MINUTES = 30
     }
 
     /**
@@ -416,11 +431,138 @@ class IlsSolver : TripSolver {
     private fun lowestScoreIdx(route: RRoute, inst: ToptwInstance): Int? =
         route.seq.minByOrNull { inst.nodes[it].score }
 
-    /** 在未排点里找指定归属的点，取「得分²÷增加时间」最优的可行插入执行；成功与否 */
-    private fun insertBestUnscheduled(sol: Solution, inst: ToptwInstance, want: WantOwner): Boolean {
+    // ---- 换法生成（T3.1.5，F4-R15，技术文档 6.4）----
+
+    /**
+     * 没排进且未被规则移出的点细分原因（六种原因码，技术文档 6.4）：
+     * 窗口全空 → 日落窗与预算无交集=SUNSET、时段能排但开放时间排不开=CLOSED、否则 TIME；
+     * 有窗口但插不进 → 只查时间窗的最优插入多绕 >30 分钟=FAR、否则 TIME。
+     */
+    private fun refineSkipReason(
+        u: Int,
+        sol: Solution,
+        inst: ToptwInstance,
+        request: SolveRequest,
+    ): SkipReason {
+        val node = inst.nodes[u]
+        val candidate = request.candidates.first { it.spot.id == node.spotId }
+        if (inst.days.all { node.windows[it.day].isNullOrEmpty() }) {
+            // 全天版（忽略开放时间）：最佳时段/日落窗 ∩ 预算 是否有交集
+            val daypartFits = inst.days.any { day ->
+                val dpWindow = if (node.isSunset) {
+                    day.sunsetMinutes?.let { s -> (s - SolverConfig.SUNSET_LEAD_MINUTES)..s }
+                } else {
+                    candidate.spot.bestTime?.daypart?.let { DAYPART_WINDOWS[it] }
+                }
+                if (dpWindow == null) {
+                    !node.isSunset // 无时段限制的普通点：窗口空必是开放时间导致
+                } else {
+                    maxOf(dpWindow.first, day.budget.first) <= minOf(dpWindow.last, day.budget.last)
+                }
+            }
+            return when {
+                node.isSunset && !daypartFits -> SkipReason.SUNSET
+                daypartFits -> SkipReason.CLOSED
+                else -> SkipReason.TIME
+            }
+        }
+        // 有窗口但插不进：只查时间窗（忽略步数/余量）的最优插入，取纯车程增量
+        var bestDetour: Int? = null
+        for (r in sol.routes.indices) {
+            for (pos in 0..sol.routes[r].seq.size) {
+                val a = timeOnlyDetour(sol, inst, r, pos, u) ?: continue
+                if (bestDetour == null || a < bestDetour) bestDetour = a
+            }
+        }
+        return when {
+            bestDetour == null -> SkipReason.TIME
+            bestDetour > FAR_DETOUR_MINUTES -> SkipReason.FAR
+            else -> SkipReason.TIME
+        }
+    }
+
+    /** 只查时间窗（Wait/MaxShift）的插入纯车程增量；不可行返回 null（FAR 归因用，忽略步数/余量，不含停留） */
+    private fun timeOnlyDetour(sol: Solution, inst: ToptwInstance, routeIdx: Int, pos: Int, u: Int): Int? {
+        val route = sol.routes[routeIdx]
+        val node = inst.nodes[u]
+        val prevLeave = if (pos > 0) route.leave[pos - 1] else route.day.startMinutes
+        val prevNode = if (pos > 0) route.seq[pos - 1] else -1
+        val prevTravel = if (prevNode >= 0) inst.travelMinutes[prevNode][u] else 0
+        if (prevNode >= 0 && prevTravel >= ToptwBuilder.UNREACHABLE) return null
+        val nextNode = route.seq.getOrNull(pos)
+        val nextTravel = if (nextNode != null) inst.travelMinutes[u][nextNode] else 0
+        if (nextNode != null && nextTravel >= ToptwBuilder.UNREACHABLE) return null
+        val prevNextTravel = if (prevNode >= 0 && nextNode != null) {
+            inst.travelMinutes[prevNode][nextNode]
+        } else {
+            0
+        }
+        var best: Int? = null
+        for (w in node.windows[route.day.day]!!) {
+            val a = max(prevLeave + prevTravel, w.first)
+            if (a > w.last) continue
+            val leaveU = a + node.stayMinutes
+            if (nextNode != null) {
+                val extraNext = max(0, leaveU + nextTravel - route.arrive[pos])
+                if (extraNext > route.maxShift[pos]) continue
+            }
+            // 纯车程增量（不含停留；技术文档 6.4「多绕 N 分钟车程」）
+            val detour = prevTravel + nextTravel - prevNextTravel
+            if (best == null || detour < best) best = detour
+        }
+        return best
+    }
+
+    /**
+     * 换法（技术文档 6.4）：对没排进的点，在已排点里找「只有一人想去」的换出点
+     * （优先位置未确认的），移出后该点能排进且两人点数差不变大；找不到只写原因（不进 swaps）。
+     */
+    private fun swapSuggestions(sol: Solution, inst: ToptwInstance): List<SwapSuggestion> {
+        val (me, partner) = counts(sol, inst)
+        val oldDiff = maxOf(me, partner) - minOf(me, partner)
+        val seasonIds = inst.seasonFiltered.toSet()
+        val suggestions = mutableListOf<SwapSuggestion>()
+        for (u in inst.nodes.indices) {
+            if (u in sol.scheduled) continue
+            if (inst.nodes[u].spotId in seasonIds) continue // SEASON 点换不进（建模级过滤）
+            // 换出候选：已排的单人点，位置未确认的优先
+            val candidatesV = sol.routes.flatMap { it.seq }
+                .filter { inst.nodes[it].want != WantOwner.BOTH }
+                .sortedByDescending { inst.nodes[it].isPending }
+            var found: SwapSuggestion? = null
+            for (v in candidatesV) {
+                if (found != null) break
+                val trial = copySolution(sol, inst)
+                for (route in trial.routes) {
+                    val idx = route.seq.indexOf(v)
+                    if (idx >= 0) {
+                        route.seq.removeAt(idx)
+                        route.recompute(inst)
+                        break
+                    }
+                }
+                trial.scheduled.remove(v)
+                val move = insertBestNode(trial, inst) { it == u } ?: continue
+                val (me2, partner2) = counts(trial, inst)
+                val newDiff = maxOf(me2, partner2) - minOf(me2, partner2)
+                if (newDiff <= oldDiff) {
+                    found = SwapSuggestion(inst.nodes[u].spotId, inst.nodes[v].spotId, move.detour)
+                }
+            }
+            if (found != null) suggestions += found
+        }
+        return suggestions
+    }
+
+    /** 在未排点里找满足条件的点，取「得分²÷增加时间」最优的可行插入执行；返回该次插入 */
+    private fun insertBestNode(
+        sol: Solution,
+        inst: ToptwInstance,
+        filter: (Int) -> Boolean,
+    ): Move? {
         var bestMove: Move? = null
         for (u in inst.nodes.indices) {
-            if (u in sol.scheduled || inst.nodes[u].want != want) continue
+            if (u in sol.scheduled || !filter(u)) continue
             for (r in sol.routes.indices) {
                 val route = sol.routes[r]
                 if (inst.nodes[u].windows[route.day.day].isNullOrEmpty()) continue
@@ -430,11 +572,11 @@ class IlsSolver : TripSolver {
                 }
             }
         }
-        val mv = bestMove ?: return false
+        val mv = bestMove ?: return null
         sol.routes[mv.routeIdx].seq.add(mv.pos, mv.node)
         sol.routes[mv.routeIdx].recompute(inst)
         sol.scheduled.add(mv.node)
-        return true
+        return mv
     }
 
     // ---- 结果转换 ----
@@ -470,12 +612,15 @@ class IlsSolver : TripSolver {
         }
         val scheduledIds = sol.routes.flatMap { it.seq }.mapTo(mutableSetOf()) { inst.nodes[it].spotId }
         val skipped = mutableListOf<Pair<Long, SkipReason>>()
-        // R5 排前过滤 → SEASON；被规则移出的按 violations 原因码（SUNSET/CLOSED/STEPS/TIME）；其余插不进 → TIME
+        // R5 排前过滤 → SEASON；被规则移出的按 violations 原因码；其余按 T3.1.5 归因细分
         skipped += inst.seasonFiltered.map { it to SkipReason.SEASON }
         val reasonBySpot: Map<Long, SkipReason> = violations.associate { it.spotId to it.reason }
         skipped += inst.nodes
             .filter { it.spotId !in scheduledIds }
-            .map { it.spotId to (reasonBySpot[it.spotId] ?: SkipReason.TIME) }
+            .map { node ->
+                val reason = reasonBySpot[node.spotId] ?: refineSkipReason(node.index, sol, inst, request)
+                node.spotId to reason
+            }
         return SolveResult(
             stops = stops,
             skipped = skipped,

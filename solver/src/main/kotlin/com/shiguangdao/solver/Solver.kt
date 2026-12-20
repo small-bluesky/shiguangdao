@@ -42,6 +42,14 @@ data class SolveRequest(
     val stepCapOverride: Int? = null,
 )
 
+/** 换法建议（F4-R15，技术文档 6.4）：没排进的点 → 换掉这个已排点就能排进；文案由模板层拼 */
+data class SwapSuggestion(
+    val skipSpotId: Long,
+    val swapSpotId: Long,
+    /** 换入后多绕的分钟数（FAR 模板「要多绕 N 分钟车程」的 N） */
+    val detourMinutes: Int,
+)
+
 /** 排程结果：停靠序列 + 没排进的点与原因码 */
 data class SolveResult(
     val stops: List<TripStop>,
@@ -51,6 +59,8 @@ data class SolveResult(
     val violations: List<RuleViolation> = emptyList(),
     /** R6 缺陷：都想去的点能排下却没排进（算法缺陷，评测计错；solver 无 IO，由 server/eval 记日志） */
     val r6Defects: List<Long> = emptyList(),
+    /** 换法建议（T3.1.5；找不到换法的点只写原因不进此表） */
+    val swaps: List<SwapSuggestion> = emptyList(),
 )
 
 /** 排程器接口（T3.1.2 由 ILS 实现：插入 → 扰动 → 停机，限时 2 秒；改程暖启动限时 1 秒） */

@@ -35,6 +35,8 @@ data class ToptwNode(
     val isFood: Boolean,
     /** 最佳时段=「日落」的点（R1 校验用） */
     val isSunset: Boolean,
+    /** 位置未确认（匹配度不够带候选，F4-R15：换法优先换它） */
+    val isPending: Boolean,
     /** day(1..D) → 到达时间窗列表（已 ∩ 开放 ∩ 最佳时段 ∩ 预算，取整到粒度；空列表 = 该天不可去） */
     val windows: Map<Int, List<IntRange>>,
 )
@@ -243,6 +245,7 @@ object ToptwBuilder {
             fixedSteps = SolverConfig.STOP_STEPS[spot.kind] ?: SolverConfig.STOP_STEPS_DEFAULT,
             isFood = isFood,
             isSunset = isSunset,
+            isPending = spot.status == com.shiguangdao.shared.SpotStatus.PENDING,
             windows = windows,
         )
     }

@@ -4,6 +4,7 @@ import com.shiguangdao.shared.BestTime
 import com.shiguangdao.shared.Pace
 import com.shiguangdao.shared.Spot
 import com.shiguangdao.shared.SpotKind
+import com.shiguangdao.shared.SpotStatus
 import com.shiguangdao.shared.SkipReason
 import com.shiguangdao.shared.Sunset
 import com.shiguangdao.shared.WantOwner
@@ -23,6 +24,7 @@ class IlsSolverTest {
         kind: SpotKind,
         daypart: String? = null,
         months: List<Int>? = null,
+        status: SpotStatus = SpotStatus.CONFIRMED,
     ): Spot = Spot(
         id = id,
         spaceId = 1,
@@ -34,6 +36,7 @@ class IlsSolverTest {
         } else {
             BestTime(months.orEmpty(), daypart, null)
         },
+        status = status,
         poiLng = 126.5,
         poiLat = 45.8,
         createdAt = "2026-12-20",
@@ -97,8 +100,8 @@ class IlsSolverTest {
     }
 
     @Test
-    fun `窗口赶不上的点标TIME`() {
-        // 开放 9:00–9:20，停留 60 → 到达窗为空，任何一天都插不进
+    fun `窗口赶不上的点标CLOSED`() {
+        // 开放 9:00–9:20，停留 60 → 到达窗为空；时段能排（全天版非空）→ 归因 CLOSED
         val result = solver.solve(
             request(
                 CandidateSpot(spot(1, SpotKind.PLAY), WantOwner.BOTH),
@@ -109,7 +112,7 @@ class IlsSolverTest {
             ),
         )
         assertEquals(listOf(1L), result.stops.map { it.spotId })
-        assertEquals(listOf(2L to SkipReason.TIME), result.skipped)
+        assertEquals(listOf(2L to SkipReason.CLOSED), result.skipped)
     }
 
     @Test
@@ -441,5 +444,79 @@ class IlsSolverTest {
             )
         }
         assertTrue(result.r6Defects.isEmpty(), "R6 缺陷应为 0：${result.r6Defects}")
+    }
+
+    // ---- 换法生成与归因细分（T3.1.5，F4-R15）----
+
+    @Test
+    fun `可换用例生成换法且优先换位置未确认的点`() {
+        // 步数只够 3 站：ME1(pending)/ME2/P1 排进，P2 挤不进
+        // → 换法：换掉 pending 的 ME1，P2 能排进且两人点数差不变大（1 ≤ 1）
+        val ids = listOf(1L, 2L, 3L, 4L)
+        val result = solver.solve(
+            request(
+                CandidateSpot(spot(1, SpotKind.PLAY, status = SpotStatus.PENDING), WantOwner.ME),
+                CandidateSpot(spot(2, SpotKind.PLAY), WantOwner.ME),
+                CandidateSpot(spot(3, SpotKind.PLAY), WantOwner.PARTNER),
+                CandidateSpot(spot(4, SpotKind.PLAY), WantOwner.PARTNER),
+                travel = fullMatrix(ids, walkMeters = 5000),
+                stepCapOverride = 15000,
+            ),
+        )
+        assertEquals(3, result.stops.size)
+        assertTrue(result.skipped.any { it.first == 4L }, "P2 应没排进")
+        val swap = result.swaps.single { it.skipSpotId == 4L }
+        assertEquals(1L, swap.swapSpotId, "优先换位置未确认（pending）的 ME1")
+        assertTrue(swap.detourMinutes > 0, "换法文案数据：多绕车程分钟数")
+    }
+
+    @Test
+    fun `不可换用例明确无换法`() {
+        // 3 ME 排进；P1 与所有点之间腿步行 9000m——移出任何 ME 后步数仍超 → 只写原因
+        val ids = listOf(1L, 2L, 3L, 4L)
+        val legs = ids.associate { a ->
+            a to ids.filter { it != a }.associate { b ->
+                val walk = if (a == 4L || b == 4L) 9000 else 5000
+                b to Leg(10, walk)
+            }
+        }
+        val result = solver.solve(
+            request(
+                CandidateSpot(spot(1, SpotKind.PLAY), WantOwner.ME),
+                CandidateSpot(spot(2, SpotKind.PLAY), WantOwner.ME),
+                CandidateSpot(spot(3, SpotKind.PLAY), WantOwner.ME),
+                CandidateSpot(spot(4, SpotKind.PLAY), WantOwner.PARTNER),
+                travel = TravelMatrix(legs),
+                stepCapOverride = 15000,
+            ),
+        )
+        assertEquals(3, result.stops.size)
+        assertTrue(result.skipped.any { it.first == 4L })
+        assertTrue(
+            result.swaps.none { it.skipSpotId == 4L },
+            "换出任何点都排不进 → 明确无换法，只写原因",
+        )
+    }
+
+    @Test
+    fun `插任何位置都要多绕30分钟以上标FAR`() {
+        // 2 ME 排进（步数 2000 ≤ 5000）；P3 腿 50 分钟车程/步行 9000m：
+        // 步数挡住插不进，但时间可行且所有位置纯车程增量 ≥ 50 > 30 → FAR
+        val ids = listOf(1L, 2L, 3L)
+        val legs = ids.associate { a ->
+            a to ids.filter { it != a }.associate { b ->
+                if (a == 3L || b == 3L) b to Leg(50, 9000) else b to Leg(10, 1000)
+            }
+        }
+        val result = solver.solve(
+            request(
+                CandidateSpot(spot(1, SpotKind.PLAY), WantOwner.ME),
+                CandidateSpot(spot(2, SpotKind.PLAY), WantOwner.ME),
+                CandidateSpot(spot(3, SpotKind.PLAY), WantOwner.PARTNER),
+                travel = TravelMatrix(legs),
+                stepCapOverride = 5000,
+            ),
+        )
+        assertEquals(listOf(3L to SkipReason.FAR), result.skipped)
     }
 }
