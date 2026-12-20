@@ -415,8 +415,12 @@ remember：要记住的那句话原文，不是 remember 写 null。"""
         val done = today.filter { (Rules.parseHhmm(it.arrive) ?: 0) < nowMin }
         val moved = today.filter { (Rules.parseHhmm(it.arrive) ?: 0) >= nowMin }
         val lng = req.lng; val lat = req.lat
-        val here = if (lng != null && lat != null) lng to lat
-            else done.lastOrNull()?.let { byId.getValue(it.spotId).lng to byId.getValue(it.spotId).lat }
+        val citySpots = spots.filter { it.cityAdcode == tr.city }
+        // 设备位置不在这座城市（离最近的收藏超过 30 公里）就不用，改用上一站
+        val deviceHere = if (lng != null && lat != null && citySpots.any { Amap.straightMeters(lng, lat, it.lng, it.lat) < 30_000 }) lng to lat else null
+        val here = deviceHere
+            ?: done.lastOrNull()?.let { byId.getValue(it.spotId).lng to byId.getValue(it.spotId).lat }
+            ?: citySpots.firstOrNull()?.let { it.lng to it.lat }
             ?: throw ApiException("BAD_REQUEST", HttpStatusCode.BadRequest, "没拿到你现在的位置")
         fun km(s: SpotRow) = Amap.straightMeters(here.first, here.second, s.lng, s.lat) / 1000.0
         val doneIds = done.map { it.spotId }.toSet()
@@ -519,7 +523,7 @@ remember：要记住的那句话原文，不是 remember 写 null。"""
             facts = facts, template = template, maxLen = 90,
             good = "下午回酒店歇着吧。午饭叫筷子记，你存那篇时说想试试他家的套餐，离你 2.3 公里。晚上 7 点半去维多利亚港，你存过，走过去 12 分钟。",
             bad = "辛苦啦！别担心，小岛为您精心规划了完美的下午安排哦~",
-        )
+        ).let { t -> if (takeaway == null && (t.contains("午饭") || t.contains("外卖"))) template else t }
         return AskReply("adjust", text, memory = memView, trip = trip(uid, tr.id), picks = picks)
     }
 

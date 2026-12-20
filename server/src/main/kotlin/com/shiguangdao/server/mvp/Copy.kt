@@ -42,8 +42,11 @@ $STYLE
         var user = "事实：$facts\n参考句：$template"
         repeat(2) {
             val out = runCatching { Qwen.structured(system, user, "copy", schema, temperature = 0.4).s("text") }.getOrNull()?.trim()
-            if (out != null && ok(out, maxLen)) return out
-            if (out != null) user += "\n上一版“$out”不合格：${violations(out, maxLen).joinToString("、")}。重写。"
+            // 数字必须出自事实或参考句，防止照抄好例子里的数
+            val known = Regex("""\d+(\.\d+)?""").findAll(facts + template).map { it.value }.toSet()
+            val strayNums = out?.let { o -> Regex("""\d+(\.\d+)?""").findAll(o).map { it.value }.filter { it !in known }.toList() } ?: emptyList()
+            if (out != null && ok(out, maxLen) && strayNums.isEmpty()) return out
+            if (out != null) user += "\n上一版“$out”不合格：${(violations(out, maxLen) + strayNums.map { "事实里没有 $it" }).joinToString("、")}。重写。"
         }
         return template
     }
