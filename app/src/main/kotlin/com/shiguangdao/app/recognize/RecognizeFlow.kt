@@ -12,6 +12,7 @@ sealed class RecognizeUiState {
     data class Submitting(val kind: String) : RecognizeUiState()
     data class Polling(val recognitionId: Long, val step: Int) : RecognizeUiState()
     data class Done(val result: com.shiguangdao.shared.RecognitionResult) : RecognizeUiState()
+    data class Saved(val count: Int, val wish: String?) : RecognizeUiState()
     data class Failed(val message: String) : RecognizeUiState()
 }
 
