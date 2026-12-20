@@ -74,6 +74,8 @@ object IslandApi {
     suspend fun home(): HomeView = get(MvpPaths.HOME)
     suspend fun spots(): MapView = get(MvpPaths.SPOTS)
     suspend fun ask(text: String): AskReply = post(MvpPaths.ASK, AskRequest(text))
+    /** 旅途中问：带行程 id、当前时间、位置 */
+    suspend fun ask(req: AskRequest): AskReply = post(MvpPaths.ASK, req)
     suspend fun plan(req: PlanRequest): TripView = post(MvpPaths.TRIPS, req)
     suspend fun trips(): List<TripSummary> = get(MvpPaths.TRIPS)
     suspend fun trip(id: Long): TripView = get(MvpPaths.trip(id))

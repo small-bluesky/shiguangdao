@@ -53,6 +53,19 @@ import com.shiguangdao.shared.TripView
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import java.time.LocalDate
+import java.time.temporal.ChronoUnit
+import android.Manifest
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.Send
+import androidx.compose.material3.Icon
+import androidx.compose.ui.draw.clip
+import com.shiguangdao.app.api.DemoClock
+import com.shiguangdao.app.ui.theme.Pill
 
 /** 行程页的状态持有者：放在导航栈里，离开再回来不丢（含上一版用于对比） */
 class TripHolder(val tripId: Long, initial: TripView?) {
@@ -66,17 +79,36 @@ class TripHolder(val tripId: Long, initial: TripView?) {
     /** “和上次比”：重排后由 diffTrips 算出；null = 还没重排过 */
     var diff by mutableStateOf<List<String>?>(null)
     var selectedDay by mutableIntStateOf(0)
+    /** 旅途中改了安排后重取行程 */
+    var refreshKey by mutableIntStateOf(0)
+    /** 位置权限只申请一次 */
+    var askedLocation = false
+    /** 旅途中默认选中今天，只做一次 */
+    var pickedToday = false
+
+    /** 从问小岛回来：服务端给了新行程就直接换上，没给就重取 */
+    fun refresh(newTrip: TripView?) {
+        diff = null
+        if (newTrip != null) trip = newTrip else { trip = null; refreshKey++ }
+    }
 }
+
+/** 设备“现在”（DemoClock）落在行程日期内时返回第几天（从 1 起），否则 null */
+fun onTripDay(trip: TripView): Int? = runCatching {
+    val start = LocalDate.parse(trip.startDate)
+    val n = ChronoUnit.DAYS.between(start, DemoClock.now().toLocalDate()).toInt()
+    if (n in 0 until trip.days) n + 1 else null
+}.getOrNull()
 
 /** 行程页：头部、和上次比、小岛参考了、按天时间线、没排进的、重新排一次 */
 @Composable
-fun TripScreen(holder: TripHolder, meAvatar: String, onBack: () -> Unit) {
+fun TripScreen(holder: TripHolder, meAvatar: String, onBack: () -> Unit, onAskInTrip: () -> Unit) {
     val scope = rememberCoroutineScope()
     val listState = rememberLazyListState()
     var reloadKey by remember { mutableIntStateOf(0) }
 
     // 导航只带了 id 时，进页面再取
-    LaunchedEffect(holder.tripId, reloadKey) {
+    LaunchedEffect(holder.tripId, reloadKey, holder.refreshKey) {
         if (holder.trip == null) {
             holder.loading = true
             holder.error = null
@@ -133,7 +165,7 @@ fun TripScreen(holder: TripHolder, meAvatar: String, onBack: () -> Unit) {
         when {
             trip == null && holder.error != null -> ErrorPage(holder.error ?: "") { reloadKey++ }
             trip == null -> LoadingPage()
-            else -> TripContent(trip, holder, meAvatar, listState)
+            else -> TripContent(trip, holder, meAvatar, listState, onAskInTrip)
         }
     }
 }
@@ -144,7 +176,21 @@ private fun TripContent(
     holder: TripHolder,
     meAvatar: String,
     listState: androidx.compose.foundation.lazy.LazyListState,
+    onAskInTrip: () -> Unit,
 ) {
+    val today = onTripDay(trip)
+    // 旅途中：默认翻到今天；位置权限申请一次（问小岛时带上当前位置）
+    val permLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { }
+    LaunchedEffect(today) {
+        if (today != null && !holder.pickedToday) {
+            holder.pickedToday = true
+            holder.selectedDay = today - 1
+        }
+        if (today != null && !holder.askedLocation) {
+            holder.askedLocation = true
+            permLauncher.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
+        }
+    }
     val dayIdx = holder.selectedDay.coerceIn(0, (trip.plan.size - 1).coerceAtLeast(0))
     LazyColumn(
         state = listState,
@@ -152,6 +198,7 @@ private fun TripContent(
         verticalArrangement = Arrangement.spacedBy(14.dp),
         modifier = Modifier.fillMaxWidth(),
     ) {
+        today?.let { n -> item(key = "ontrip") { OnTripCard(n, onAskInTrip) } }
         holder.diff?.let { lines -> item(key = "diff") { CompareCard(lines) } }
         item(key = "header") { HeaderCard(trip) }
         holder.replanError?.let { msg ->
@@ -176,6 +223,33 @@ private fun TripContent(
         }
         if (trip.skipped.isNotEmpty()) {
             item(key = "skipped") { SkippedCard(trip.skipped) }
+        }
+    }
+}
+
+/** 旅途中：第 N 天 + 问小岛入口（点了进问小岛，带行程、时间、位置） */
+@Composable
+private fun OnTripCard(day: Int, onAsk: () -> Unit) {
+    IslandCard(Modifier.fillMaxWidth()) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Dot(Island.Sea, 10.dp)
+            Spacer(Modifier.width(8.dp))
+            Text("旅途中 · 第 $day 天", style = MaterialTheme.typography.titleMedium)
+        }
+        Spacer(Modifier.height(12.dp))
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .clip(Pill)
+                .background(Island.CreamDeep)
+                .clickable(onClick = onAsk)
+                .padding(start = 18.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text("累了、想改安排，跟小岛说", style = MaterialTheme.typography.bodyLarge, color = Island.InkFaint, modifier = Modifier.weight(1f), maxLines = 1)
+            Box(Modifier.size(34.dp).clip(CircleShape).background(Island.MountainLight), contentAlignment = Alignment.Center) {
+                Icon(Icons.AutoMirrored.Outlined.Send, contentDescription = "问小岛", tint = Island.Ink, modifier = Modifier.size(18.dp))
+            }
         }
     }
 }
@@ -282,6 +356,10 @@ private fun DayTimeline(day: TripDay, meAvatar: String) {
                     Text(modeLabel(s.mode), style = MaterialTheme.typography.bodySmall)
                 }
             }
+            if (s.kind.equals("REST", ignoreCase = true)) {
+                RestBlock(s.arrive, s.leave, s.name, s.note)
+                return@forEachIndexed
+            }
             Row(verticalAlignment = Alignment.Top) {
                 Column(Modifier.width(56.dp)) {
                     Text(shortTime(s.arrive), style = MaterialTheme.typography.titleSmall)
@@ -300,6 +378,31 @@ private fun DayTimeline(day: TripDay, meAvatar: String) {
                         Text(it, style = MaterialTheme.typography.bodySmall)
                     }
                 }
+            }
+        }
+    }
+}
+
+/** 休息块：不画图钉站，一整块浅底写“休息”和时间 */
+@Composable
+private fun RestBlock(arrive: String, leave: String, name: String, note: String?) {
+    Row(verticalAlignment = Alignment.Top) {
+        Column(Modifier.width(56.dp)) {
+            Text(shortTime(arrive), style = MaterialTheme.typography.titleSmall)
+            Text("–${shortTime(leave)}", style = MaterialTheme.typography.bodySmall)
+        }
+        Spacer(Modifier.width(4.dp))
+        Column(
+            Modifier
+                .weight(1f)
+                .clip(RoundedCornerShape(16.dp))
+                .background(Island.CreamDeep)
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+        ) {
+            Text(name.ifBlank { "休息" }, style = MaterialTheme.typography.titleMedium)
+            note?.takeIf { it.isNotBlank() }?.let {
+                Spacer(Modifier.height(2.dp))
+                Text(it, style = MaterialTheme.typography.bodySmall)
             }
         }
     }

@@ -37,6 +37,15 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.focus.onFocusChanged
+import com.shiguangdao.app.demo.DemoTyper
+import kotlinx.coroutines.delay
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -236,12 +245,13 @@ fun ErrorBubble(message: String, onRetry: () -> Unit) {
 
 /** 记忆小条：“记住了：…（来源）”/“小岛记下了：…” */
 @Composable
-fun MemoryStrip(prefix: String, memory: MemoryView, modifier: Modifier = Modifier) {
+fun MemoryStrip(prefix: String, memory: MemoryView, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null) {
     Row(
         modifier
             .padding(start = 40.dp)
             .clip(RoundedCornerShape(14.dp))
             .background(Island.CreamDeep)
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.Top,
     ) {
@@ -264,6 +274,21 @@ fun ChatInputBar(
     enabled: Boolean = true,
     focusRequester: FocusRequester? = null,
 ) {
+    // 录演示：输入框有焦点时，接 adb 广播来的中文，一个字一个字打进来（约 90ms 一个）
+    var focused by remember { mutableStateOf(false) }
+    val currentValue by rememberUpdatedState(value)
+    val currentOnChange by rememberUpdatedState(onValueChange)
+    LaunchedEffect(focused) {
+        if (!focused) return@LaunchedEffect
+        DemoTyper.text.collect { s ->
+            var acc = currentValue
+            for (ch in s) {
+                acc += ch
+                currentOnChange(acc)
+                delay(90)
+            }
+        }
+    }
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -287,6 +312,7 @@ fun ChatInputBar(
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 22.dp)
+                    .onFocusChanged { focused = it.isFocused }
                     .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier),
                 decorationBox = { inner ->
                     if (value.isEmpty()) Text(placeholder, style = MaterialTheme.typography.bodyLarge, color = Island.InkFaint, maxLines = 1)

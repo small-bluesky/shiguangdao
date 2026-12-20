@@ -43,6 +43,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
+import com.shiguangdao.app.api.DeviceLocation
 import com.shiguangdao.app.api.IslandApi
 import com.shiguangdao.app.archive.ArchiveScreen
 import com.shiguangdao.app.ask.AskHolder
@@ -139,7 +140,8 @@ private fun IslandRoot(sharedText: MutableState<String?>) {
 
 /** 子页面：压在底栏之上，系统返回键逐层退回 */
 private sealed interface Route {
-    class Ask(val holder: AskHolder) : Route
+    /** fromTrip：从行程页“旅途中”进来时，改好安排后回到这一页 */
+    class Ask(val holder: AskHolder, val fromTrip: TripHolder? = null) : Route
     class Trip(val holder: TripHolder) : Route
     class Archive(val tripId: Long) : Route
     data object Memories : Route
@@ -287,8 +289,31 @@ private fun MainShell(session: DemoSession, sharedText: MutableState<String?>) {
                 holder = top.holder,
                 onBack = { pop() },
                 onOpenTrip = { push(Route.Trip(TripHolder(it.id, it))) },
+                onOpenMemories = { push(Route.Memories) },
+                onTripAdjusted = { newTrip ->
+                    val back = top.fromTrip
+                    if (back != null) {
+                        pop()
+                        back.refresh(newTrip)
+                    } else if (newTrip != null) {
+                        push(Route.Trip(TripHolder(newTrip.id, newTrip)))
+                    }
+                },
             )
-            is Route.Trip -> TripScreen(holder = top.holder, meAvatar = session.me.avatar, onBack = { pop() })
+            is Route.Trip -> TripScreen(
+                holder = top.holder,
+                meAvatar = session.me.avatar,
+                onBack = { pop() },
+                onAskInTrip = {
+                    val appCtx = context.applicationContext
+                    push(
+                        Route.Ask(
+                            AskHolder(null, autoSend = false, focusInput = true, tripId = top.holder.tripId, locate = { DeviceLocation.last(appCtx) }),
+                            fromTrip = top.holder,
+                        ),
+                    )
+                },
+            )
             is Route.Archive -> ArchiveScreen(
                 tripId = top.tripId,
                 onBack = { pop() },

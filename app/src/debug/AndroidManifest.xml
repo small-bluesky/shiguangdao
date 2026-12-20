@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 只进 debug 包：录演示用的 adb 广播接收器（打中文、写剪贴板） -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <receiver
+            android:name=".demo.DemoReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.shiguangdao.app.DEMO" />
+            </intent-filter>
+        </receiver>
+    </application>
+</manifest>

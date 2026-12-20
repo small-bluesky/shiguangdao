@@ -39,7 +39,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.unit.dp
+import com.shiguangdao.app.api.DemoClock
 import com.shiguangdao.app.api.IslandApi
+import com.shiguangdao.app.ui.TagPill
+import com.shiguangdao.app.ui.theme.Pill
+import androidx.compose.foundation.layout.width
 import com.shiguangdao.app.ui.ChatInputBar
 import com.shiguangdao.app.ui.ErrorBubble
 import com.shiguangdao.app.ui.IslandBubble
@@ -54,7 +58,9 @@ import com.shiguangdao.app.ui.errorText
 import com.shiguangdao.app.ui.monthDay
 import com.shiguangdao.app.ui.theme.Island
 import com.shiguangdao.app.ui.weekday
+import com.shiguangdao.shared.AskPick
 import com.shiguangdao.shared.AskReply
+import com.shiguangdao.shared.AskRequest
 import com.shiguangdao.shared.CitySuggestion
 import com.shiguangdao.shared.PlanRequest
 import com.shiguangdao.shared.TripView
@@ -79,7 +85,14 @@ sealed interface AskMsg {
  * 问小岛的会话状态：放在导航栈里，去行程页再回来对话还在。
  * 请求跑在自己的 scope 里，离开页面不会被取消。
  */
-class AskHolder(val initialText: String?, val autoSend: Boolean, val focusInput: Boolean) {
+class AskHolder(
+    val initialText: String?,
+    val autoSend: Boolean,
+    val focusInput: Boolean,
+    /** 从行程页“旅途中”进来时带行程 id；请求会附上当前时间和位置 */
+    val tripId: Long? = null,
+    private val locate: () -> Pair<Double, Double>? = { null },
+) {
     val messages = mutableStateListOf<AskMsg>()
     var input by mutableStateOf(if (autoSend) "" else initialText.orEmpty())
     var busy by mutableStateOf(false)
@@ -99,7 +112,13 @@ class AskHolder(val initialText: String?, val autoSend: Boolean, val focusInput:
         messages += AskMsg.Thinking
         scope.launch {
             val msg = try {
-                AskMsg.Reply(IslandApi.ask(q), q)
+                val reply = if (tripId == null) {
+                    IslandApi.ask(q)
+                } else {
+                    val loc = locate()
+                    IslandApi.ask(AskRequest(q, tripId = tripId, now = DemoClock.nowString(), lng = loc?.first, lat = loc?.second))
+                }
+                AskMsg.Reply(reply, q)
             } catch (e: Exception) {
                 AskMsg.Failed(errorText(e), q)
             }
@@ -117,7 +136,14 @@ class AskHolder(val initialText: String?, val autoSend: Boolean, val focusInput:
 }
 
 @Composable
-fun AskScreen(holder: AskHolder, onBack: () -> Unit, onOpenTrip: (TripView) -> Unit) {
+fun AskScreen(
+    holder: AskHolder,
+    onBack: () -> Unit,
+    onOpenTrip: (TripView) -> Unit,
+    onOpenMemories: () -> Unit,
+    /** adjust 回复里“今天的安排改好了”：回到行程页（带回服务端给的新行程，可能为空） */
+    onTripAdjusted: (TripView?) -> Unit,
+) {
     val listState = rememberLazyListState()
     val focus = remember { FocusRequester() }
     var planFor by remember { mutableStateOf<Pair<CitySuggestion, String>?>(null) }
@@ -163,6 +189,8 @@ fun AskScreen(holder: AskHolder, onBack: () -> Unit, onOpenTrip: (TripView) -> U
                         onPlan = { city -> planFor = city to m.question },
                         onOpenTrip = onOpenTrip,
                         onFollowUp = { holder.send(it) },
+                        onOpenMemories = onOpenMemories,
+                        onTripAdjusted = onTripAdjusted,
                     )
                 }
             }
@@ -184,14 +212,23 @@ private fun ReplyBlock(
     onPlan: (CitySuggestion) -> Unit,
     onOpenTrip: (TripView) -> Unit,
     onFollowUp: (String) -> Unit,
+    onOpenMemories: () -> Unit,
+    onTripAdjusted: (TripView?) -> Unit,
 ) {
+    val adjust = reply.intent == "adjust"
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         if (reply.text.isNotBlank()) {
             IslandBubble { Text(reply.text, style = MaterialTheme.typography.bodyLarge) }
         }
         reply.cities.forEach { CityCard(it, onPlan) }
-        reply.memory?.let { MemoryStrip("记住了：", it) }
-        reply.trip?.let { t -> TripMiniCard(t) { onOpenTrip(t) } }
+        reply.picks.forEach { PickCard(it) }
+        if (adjust) {
+            reply.memory?.let { MemoryStrip("记下了：", it, onClick = onOpenMemories) }
+            AdjustedRow { onTripAdjusted(reply.trip) }
+        } else {
+            reply.memory?.let { MemoryStrip("记住了：", it) }
+            reply.trip?.let { t -> TripMiniCard(t) { onOpenTrip(t) } }
+        }
         if (reply.followUps.isNotEmpty()) {
             FlowRow(
                 Modifier.padding(start = 40.dp),
@@ -201,6 +238,38 @@ private fun ReplyBlock(
                 reply.followUps.forEach { IslandChip(it, onClick = { onFollowUp(it) }) }
             }
         }
+    }
+}
+
+/** 旅途中改安排的一条：标签（叫外卖 / 晚上去）、店名、时间，下一行 why */
+@Composable
+private fun PickCard(pick: AskPick) {
+    IslandCard(Modifier.fillMaxWidth().padding(start = 40.dp), contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            TagPill(if (pick.role == "takeaway") "叫外卖" else "晚上去", if (pick.role == "takeaway") Island.Blush else Island.Sea)
+            Spacer(Modifier.width(10.dp))
+            Text(pick.name, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+            pick.time?.let { Text(it, style = MaterialTheme.typography.titleSmall) }
+        }
+        Spacer(Modifier.height(6.dp))
+        Text(pick.why, style = MaterialTheme.typography.bodyMedium, color = Island.InkSoft)
+    }
+}
+
+/** “今天的安排改好了 ›”：点了回行程页 */
+@Composable
+private fun AdjustedRow(onClick: () -> Unit) {
+    Row(
+        Modifier
+            .padding(start = 40.dp)
+            .clip(Pill)
+            .background(Island.MountainLight)
+            .clickable(onClick = onClick)
+            .padding(start = 16.dp, end = 10.dp, top = 9.dp, bottom = 9.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text("今天的安排改好了", style = MaterialTheme.typography.labelLarge)
+        Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null, tint = Island.Ink, modifier = Modifier.size(20.dp))
     }
 }
 
