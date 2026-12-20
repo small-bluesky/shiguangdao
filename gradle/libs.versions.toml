@@ -6,6 +6,12 @@ serialization = "1.7.3"
 coroutines = "1.9.0"
 junit5 = "5.10.2"
 logback = "1.5.12"
+# 数据库（T2.1.1 起用，2026-12-20 群内确认：Exposed + HikariCP + PostgreSQL，测试用 zonky 内嵌 PG）
+exposed = "0.56.0"
+hikaricp = "5.1.0"
+postgresql = "42.7.4"
+zonky-embedded-postgres = "2.0.7"
+zonky-postgres-binaries = "16.2.0"
 androidxCore = "1.15.0"
 androidxActivity = "1.9.3"
 androidxComposeBom = "2024.11.00"
@@ -24,8 +30,16 @@ ktor-server-netty = { module = "io.ktor:ktor-server-netty", version.ref = "ktor"
 ktor-server-content-negotiation = { module = "io.ktor:ktor-server-content-negotiation", version.ref = "ktor" }
 ktor-server-status-pages = { module = "io.ktor:ktor-server-status-pages", version.ref = "ktor" }
 ktor-serialization-kotlinx-json = { module = "io.ktor:ktor-serialization-kotlinx-json", version.ref = "ktor" }
+ktor-server-test-host = { module = "io.ktor:ktor-server-test-host", version.ref = "ktor" }
 logback-classic = { module = "ch.qos.logback:logback-classic", version.ref = "logback" }
 junit-jupiter = { module = "org.junit.jupiter:junit-jupiter", version.ref = "junit5" }
+exposed-core = { module = "org.jetbrains.exposed:exposed-core", version.ref = "exposed" }
+exposed-jdbc = { module = "org.jetbrains.exposed:exposed-jdbc", version.ref = "exposed" }
+exposed-java-time = { module = "org.jetbrains.exposed:exposed-java-time", version.ref = "exposed" }
+hikari-cp = { module = "com.zaxxer:HikariCP", version.ref = "hikaricp" }
+postgresql-jdbc = { module = "org.postgresql:postgresql", version.ref = "postgresql" }
+zonky-embedded-postgres = { module = "io.zonky.test:embedded-postgres", version.ref = "zonky-embedded-postgres" }
+zonky-postgres-binaries-windows = { module = "io.zonky.test.postgres:embedded-postgres-binaries-windows-amd64", version.ref = "zonky-postgres-binaries" }
 androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "androidxCore" }
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "androidxActivity" }
 androidx-compose-bom = { module = "androidx.compose:compose-bom", version.ref = "androidxComposeBom" }
