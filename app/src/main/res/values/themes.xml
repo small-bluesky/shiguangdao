@@ -1,4 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.Shiguangdao" parent="android:Theme.Material.Light.NoActionBar" />
+    <style name="Theme.Shiguangdao" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/island_cream</item>
+        <item name="android:statusBarColor">@color/island_cream</item>
+        <item name="android:navigationBarColor">@color/island_cream</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+    </style>
 </resources>

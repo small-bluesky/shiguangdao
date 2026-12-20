@@ -14,6 +14,8 @@ data class RecognitionSubmit(
     val shortUrl: String? = null,
     val imageCount: Int = 0,
     val partialOf: Long? = null, // 降级补截图关联原任务
+    val images: List<String> = emptyList(), // 截图识别：base64 JPEG，最多 4 张，长边压到 1280 以内
+    val wish: String? = null, // 存链接时的一句留言（F1-R16）
 )
 
 /** POST /v1/recognitions 响应（202） */

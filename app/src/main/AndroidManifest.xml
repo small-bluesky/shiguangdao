@@ -1,11 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+
     <application
         android:name=".ShiguangdaoApp"
         android:label="@string/app_name"
         android:supportsRtl="true"
-        android:theme="@style/Theme.Shiguangdao">
+        android:theme="@style/Theme.Shiguangdao"
+        android:usesCleartextTraffic="true">
+
+        <!-- 高德 Android Key：取自 local.properties 的 AMAP_ANDROID_KEY（不入库） -->
+        <meta-data
+            android:name="com.amap.api.v2.apikey"
+            android:value="${AMAP_ANDROID_KEY}" />
 
         <activity
             android:name=".MainActivity"

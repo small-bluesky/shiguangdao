@@ -1,7 +1,16 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.kotlin.serialization)
+}
+
+// 本地密钥与地址：local.properties 不入库（.gitignore）
+val localProps = Properties().apply {
+    val f = rootProject.file("local.properties")
+    if (f.exists()) f.inputStream().use { load(it) }
 }
 
 android {
@@ -14,6 +23,9 @@ android {
         targetSdk = 35
         versionCode = 1
         versionName = "0.1.0"
+        // 模拟器经 10.0.2.2 连本机 Ktor；真机改 local.properties 的 API_BASE_URL
+        buildConfigField("String", "API_BASE_URL", "\"${localProps.getProperty("API_BASE_URL", "http://10.0.2.2:8080")}\"")
+        manifestPlaceholders["AMAP_ANDROID_KEY"] = localProps.getProperty("AMAP_ANDROID_KEY", "")
     }
 
     buildTypes {
@@ -37,6 +49,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 
@@ -52,7 +65,12 @@ dependencies {
     implementation(libs.androidx.navigation.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.process) // ProcessLifecycleOwner ON_START 剪贴板读取（技术文档 §3.3）
+    implementation(libs.androidx.lifecycle.viewmodel.compose)
+    implementation(libs.ktor.client.core)
+    implementation(libs.ktor.client.okhttp)
+    implementation(libs.ktor.client.content.negotiation)
+    implementation(libs.ktor.serialization.kotlinx.json)
+    implementation(libs.amap.map3d) // 版本锁定见 gradle/libs.versions.toml [versions].amap3d
     testImplementation(libs.kotlin.test)
 
-    // 高德 3D 地图 SDK 在 T2.6.1 接入，版本锁定见 gradle/libs.versions.toml [versions].amap3d
 }
