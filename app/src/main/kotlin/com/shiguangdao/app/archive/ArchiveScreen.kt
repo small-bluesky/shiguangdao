@@ -137,6 +137,7 @@ fun ArchiveScreen(tripId: Long, onBack: () -> Unit, onOpenMemories: () -> Unit) 
     SubPage(
         title = title,
         onBack = onBack,
+        titleNote = "AI 生成",
         bottomBar = if (v != null && !finished && next != null) {
             {
                 Column(Modifier.fillMaxWidth()) {

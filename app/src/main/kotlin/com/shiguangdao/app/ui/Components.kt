@@ -44,6 +44,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
 import com.shiguangdao.app.demo.DemoTyper
 import kotlinx.coroutines.delay
 import androidx.compose.ui.Alignment
@@ -171,6 +174,8 @@ fun SubPage(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     bottomBar: (@Composable () -> Unit)? = null,
+    /** 标题旁的小号灰字，如“AI 生成”（小岛对话页的合规标识，每页一处） */
+    titleNote: String? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(modifier.fillMaxSize().background(Island.Cream).statusBarsPadding()) {
@@ -178,7 +183,11 @@ fun SubPage(
             IconButton(onClick = onBack) {
                 Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "返回", tint = Island.Ink)
             }
-            Text(title, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(title, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+            titleNote?.let {
+                Spacer(Modifier.width(8.dp))
+                Text(it, style = MaterialTheme.typography.bodySmall, color = Island.InkFaint)
+            }
         }
         Column(Modifier.weight(1f).fillMaxWidth(), content = content)
         if (bottomBar != null) {
@@ -277,6 +286,11 @@ fun ChatInputBar(
     // 录演示：输入框有焦点时，接 adb 广播来的中文，一个字一个字打进来（约 90ms 一个）
     var focused by remember { mutableStateOf(false) }
     val currentValue by rememberUpdatedState(value)
+    // 内部用 TextFieldValue：外部改了文字（演示打字、发送后清空）时光标跟到末尾
+    var field by remember { mutableStateOf(TextFieldValue(value, TextRange(value.length))) }
+    if (field.text != value) field = TextFieldValue(value, TextRange(value.length))
+    val focusManager = LocalFocusManager.current
+    val send = { onSend(); focusManager.clearFocus() }
     val currentOnChange by rememberUpdatedState(onValueChange)
     LaunchedEffect(focused) {
         if (!focused) return@LaunchedEffect
@@ -302,13 +316,13 @@ fun ChatInputBar(
                 .padding(horizontal = 18.dp, vertical = 13.dp),
         ) {
             BasicTextField(
-                value = value,
-                onValueChange = onValueChange,
+                value = field,
+                onValueChange = { field = it; if (it.text != value) onValueChange(it.text) },
                 textStyle = MaterialTheme.typography.bodyLarge,
                 cursorBrush = SolidColor(Island.Ink),
                 maxLines = 3,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
-                keyboardActions = KeyboardActions(onSend = { if (enabled && value.isNotBlank()) onSend() }),
+                keyboardActions = KeyboardActions(onSend = { if (enabled && value.isNotBlank()) send() }),
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 22.dp)
@@ -327,7 +341,7 @@ fun ChatInputBar(
                 .size(48.dp)
                 .clip(CircleShape)
                 .background(if (canSend) Island.MountainLight else Island.CreamDeep)
-                .clickable(enabled = canSend, onClick = onSend),
+                .clickable(enabled = canSend, onClick = send),
             contentAlignment = Alignment.Center,
         ) {
             Icon(Icons.AutoMirrored.Outlined.Send, contentDescription = "发送", tint = if (canSend) Island.Ink else Island.InkFaint)

@@ -162,6 +162,7 @@ fun AskScreen(
     SubPage(
         title = "问小岛",
         onBack = onBack,
+        titleNote = "AI 生成",
         bottomBar = {
             ChatInputBar(
                 value = holder.input,

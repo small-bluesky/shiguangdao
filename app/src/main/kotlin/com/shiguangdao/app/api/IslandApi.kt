@@ -37,6 +37,7 @@ object IslandApi {
         install(HttpTimeout) {
             requestTimeoutMillis = 60_000 // 识别、问小岛要等大模型
             connectTimeoutMillis = 8_000
+            socketTimeoutMillis = 60_000 // OkHttp 默认读超时只有 10 秒，排行程会超
         }
         expectSuccess = false
     }

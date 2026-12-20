@@ -325,7 +325,7 @@ private fun MainShell(session: DemoSession, sharedText: MutableState<String?>) {
                 SaveLinkFlow(
                     initialText = top.initialText,
                     onClose = { pop() },
-                    onSaved = { pop(); homeKey++ },
+                    onSaved = { pop(); homeKey++; tab = Tab.MAP },  // 存好后到地图看新存的点
                 )
             }
         }
