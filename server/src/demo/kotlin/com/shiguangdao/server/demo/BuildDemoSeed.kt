@@ -38,7 +38,7 @@ fun main(): Unit = runBlocking {
             // 抽取结果沿用；落点按缓存重新筛城市（提示接口的 citylimit 对“香港”不总生效）
             val city = SampleRows.city(r)
             val places = kept.places.mapNotNull { sp ->
-                val ep = ExtractedPlace(sp.name, city, sp.kind, sp.dish, sp.how, sp.bestTime, sp.status == "confirmed")
+                val ep = ExtractedPlace(sp.name, city, sp.kind, sp.dish, sp.how, sp.bestTime, true)
                 runCatching { PlacePipeline.locate(ep, city) }.getOrNull()
                     ?.let { lp -> sp.copy(status = lp.status, poi = lp.poi.seed(), candidates = lp.candidates.map { it.seed() }) }
             }.distinctBy { it.poi.id }

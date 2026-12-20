@@ -23,9 +23,9 @@ fun Application.mvpRoutes(mvp: MvpService, rec: RecognitionService) {
         get(MvpPaths.HOME) { call.respond(mvp.home(call.authUserId())) }
         get(MvpPaths.SPOTS) { call.respond(mvp.map(call.authUserId())) }
         post(MvpPaths.ASK) {
-            val text = call.receive<AskRequest>().text.trim()
-            if (text.isEmpty()) throw ApiException("BAD_REQUEST", HttpStatusCode.BadRequest, "说点什么再发")
-            call.respond(mvp.ask(call.authUserId(), text))
+            val req = call.receive<AskRequest>()
+            if (req.text.isBlank()) throw ApiException("BAD_REQUEST", HttpStatusCode.BadRequest, "说点什么再发")
+            call.respond(mvp.ask(call.authUserId(), req))
         }
         post(MvpPaths.TRIPS) { call.respond(mvp.plan(call.authUserId(), call.receive<PlanRequest>())) }
         get(MvpPaths.TRIPS) { call.respond(mvp.trips(call.authUserId())) }

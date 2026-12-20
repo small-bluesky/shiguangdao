@@ -96,10 +96,30 @@ object PlacePipeline {
             val bare = place.name.replace(Regex("""[（(].*?[)）]"""), "").trim()
             val branch = Regex("""[（(](.+?)[)）]""").find(place.name)?.groupValues?.get(1)?.removeSuffix("店")
             val tries = listOfNotNull(place.name, branch?.let { "$bare $it" }, bare.takeIf { it != place.name }).distinct()
+            // 高德按关键词会返回同类别家（搜“隆记肉夹馍”给“张记肉夹馍”），名字里要带上店名前两个字才算
+            val brand = bare.take(2)
             var pois = emptyList<com.shiguangdao.server.amap.AmapPoi>()
+            var loose = emptyList<com.shiguangdao.server.amap.AmapPoi>()
             var exact = true
-            for ((i, kw) in tries.withIndex()) { pois = Amap.placeText(kw, region); if (pois.isNotEmpty()) { exact = i < 2 || branch == null; break } }
-            val poi = pois.firstOrNull() ?: return null
+            for ((i, kw) in tries.withIndex()) {
+                val got = Amap.placeText(kw, region)
+                // 分店名查到的那条街先留着：店对不上时至少把点落在这条街上
+                branch?.let { b -> got.filter { it.name.contains(b) } }?.takeIf { it.isNotEmpty() && loose.isEmpty() }?.let { loose = it }
+                pois = got.filter { it.name.contains(brand) }
+                if (pois.isNotEmpty()) { exact = i < 2 || branch == null; break }
+                if (loose.isEmpty() && i == tries.lastIndex) loose = got
+            }
+            if (pois.isEmpty()) {
+                // 都对不上店名：落到候选第一个，标待确认
+                if (loose.isEmpty()) return null
+                return LocatedPlace(place, loose.first(), "pending", loose.take(3))
+            }
+            val poi = pois.first()
+            // 笔记写了分店所在的街：店离那条街超过 2 公里就不是这家，点落在街上，标待确认
+            val street = branch?.let { b -> Amap.placeText("$bare $b", region).firstOrNull { it.name.contains(b) } }
+            if (street != null && Amap.straightMeters(poi.lng, poi.lat, street.lng, street.lat) > 2000) {
+                return LocatedPlace(place, street, "pending", (listOf(street) + pois).take(3))
+            }
             // 分店对不上、只按店名搜到的，标待确认，让用户在候选里挑
             if (exact) LocatedPlace(place, poi, "confirmed", emptyList()) else LocatedPlace(place, poi, "pending", pois.take(3))
         } else {

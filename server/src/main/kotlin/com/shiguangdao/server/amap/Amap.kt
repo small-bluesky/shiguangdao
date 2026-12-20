@@ -53,8 +53,8 @@ private data class AmapDisk(val places: Map<String, List<AmapPoi>> = emptyMap(),
 
 /**
  * 高德 Web 服务。
- * - 落点：输入提示 v3/assistant/inputtips（限定城市）。本机在境外，place/text 的境外日配额已用完（12-20 实测 10045），
- *   inputtips 返回同一套 POI id 与坐标。
+ * - 落点：先查本地缓存 tools/amap_cache.json，再查 App 用 Android SDK 查好的 tools/amap_sdk_cache.json，都没有才请求：
+ *   内地 v5/place/text；港澳 v3/assistant/inputtips 不带城市（带 city=香港 会报境外配额 10045），回来按城市名筛。
  * - 路程：v3/distance 批量；境外区域（香港等）该接口无权限（20011），按点对走 v3/direction/walking 与 v3/direction/driving。
  * 全局串行限速；结果落盘缓存到 tools/amap_cache.json，同一查询只花一次配额。
  */
@@ -84,6 +84,11 @@ object Amap {
     @Synchronized private fun persist() {
         runCatching {
             diskFile.parentFile?.mkdirs()
+            // 演示服务和建种子可能同时在跑：先并上盘里别的进程新写的，再整体写回
+            if (diskFile.isFile) runCatching { json.decodeFromString(AmapDisk.serializer(), diskFile.readText(Charsets.UTF_8)) }.getOrNull()?.let { d ->
+                d.places.forEach { (k, v) -> placeCache.putIfAbsent(k, v) }
+                d.legs.forEach { (k, v) -> legCache.putIfAbsent(k, v) }
+            }
             val tmp = File(diskFile.path + ".tmp")
             tmp.writeText(json.encodeToString(AmapDisk.serializer(), AmapDisk(HashMap(placeCache), HashMap(legCache))), Charsets.UTF_8)
             java.nio.file.Files.move(tmp.toPath(), diskFile.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING)
@@ -122,17 +127,73 @@ object Amap {
             ?: Regex("""^(北京市|上海市|天津市|重庆市)""").find(district)?.value ?: region
     }
 
-    /** 关键字找 POI（限定城市），返回前几个 */
+    private val sdkFile: File get() = File(System.getProperty("sgd.amapSdkCache") ?: "D:/LTH/shiguangdaoMVP/tools/amap_sdk_cache.json")
+    @Volatile private var sdkStamp = -1L
+    @Volatile private var sdkCache: Map<String, List<AmapPoi>> = emptyMap()
+
+    /** App 里高德 Android SDK 查好的点（境外配额另算），文件有更新就重读 */
+    private fun sdkPlaces(): Map<String, List<AmapPoi>> {
+        val f = sdkFile
+        if (!f.isFile) return emptyMap()
+        if (f.lastModified() != sdkStamp) {
+            runCatching { json.decodeFromString(AmapDisk.serializer(), f.readText(Charsets.UTF_8)).places }
+                .onSuccess { sdkCache = it; sdkStamp = f.lastModified() }
+                .onFailure { System.err.println("[Amap] SDK 缓存读不了：${it.message}") }
+        }
+        return sdkCache
+    }
+
+    private fun isAbroad(region: String) = region.startsWith("香港") || region.startsWith("澳门")
+
+    /** 缓存里找：先精确 key，再按名字包含关系（“旺角天桥”能命中“旺角”，“筷子记”能命中“筷子记(上环)”） */
+    private fun fromCache(cache: Map<String, List<AmapPoi>>, keywords: String, region: String, fuzzy: Boolean): List<AmapPoi>? {
+        cache["$region|$keywords"]?.filter { inCity(it, region) }?.takeIf { it.isNotEmpty() }?.let { return it }
+        if (!fuzzy) return null
+        val kw = keywords.replace(" ", "")
+        return cache.entries.asSequence()
+            .filter { it.key.startsWith("$region|") }
+            .map { it.key.substringAfter('|').replace(" ", "") to it.value }
+            .filter { (k, _) -> k.length >= 2 && (k.contains(kw) || kw.contains(k)) }
+            .sortedByDescending { (k, _) -> k.length }
+            .map { (_, v) -> v.filter { inCity(it, region) } }
+            .firstOrNull { it.isNotEmpty() }
+    }
+
+    /** 关键字找 POI（限定城市）：本地缓存 → SDK 缓存 → Web 接口（内地 v5/place/text，港澳输入提示） */
     suspend fun placeText(keywords: String, region: String): List<AmapPoi> {
         val ck = "$region|$keywords"
-        placeCache[ck]?.let { return it.filter { p -> inCity(p, region) } }
-        val root = try {
-            getJson("/v3/assistant/inputtips", mapOf("keywords" to keywords, "city" to region, "citylimit" to "true", "datatype" to "poi"))
+        // 本地缓存只认原词；SDK 缓存的词是 App 那边按笔记写的，名字互相包含就算
+        fromCache(placeCache, keywords, region, fuzzy = false)?.let { return it }
+        fromCache(sdkPlaces(), keywords, region, fuzzy = true)?.let { return it }
+        val pois = try {
+            if (isAbroad(region)) inputTips(keywords, region) else placeV5(keywords, region)
         } catch (e: AmapError) {
             if (!e.info.contains("ABROAD")) throw e
-            return geocode(keywords, region).also { placeCache[ck] = it; persist() }.filter { inCity(it, region) }
+            geocode(keywords, region)
         }
-        val pois = root["tips"]?.jsonArray?.mapNotNull { e ->
+        // 配额紧时高德会静默回空，空结果不落盘
+        if (pois.isNotEmpty()) { placeCache[ck] = pois; persist() }
+        return pois.filter { inCity(it, region) }
+    }
+
+    private suspend fun placeV5(keywords: String, region: String): List<AmapPoi> {
+        val root = getJson("/v5/place/text", mapOf("keywords" to keywords, "region" to region, "city_limit" to "true", "page_size" to "10"))
+        return root["pois"]?.jsonArray?.mapNotNull { e ->
+            val o = e as? JsonObject ?: return@mapNotNull null
+            val loc = o.str("location")?.split(",")?.takeIf { it.size == 2 } ?: return@mapNotNull null
+            AmapPoi(
+                id = o.str("id") ?: return@mapNotNull null, name = o.str("name") ?: return@mapNotNull null,
+                lng = loc[0].toDouble(), lat = loc[1].toDouble(),
+                adcode = o.str("adcode")?.toIntOrNull() ?: return@mapNotNull null,
+                cityName = o.str("cityname")?.takeIf { it.isNotBlank() } ?: region, type = o.str("typecode") ?: "",
+            )
+        } ?: emptyList()
+    }
+
+    private suspend fun inputTips(keywords: String, region: String): List<AmapPoi> {
+        // 境外配额按账号算，带 city=香港 就报 10045；不带城市查，回来再按城市名筛
+        val root = getJson("/v3/assistant/inputtips", mapOf("keywords" to keywords, "datatype" to "poi"))
+        return root["tips"]?.jsonArray?.mapNotNull { e ->
             val o = e as? JsonObject ?: return@mapNotNull null
             val loc = o.str("location")?.split(",")?.takeIf { it.size == 2 } ?: return@mapNotNull null
             AmapPoi(
@@ -144,9 +205,6 @@ object Amap {
                 type = o.str("typecode") ?: "",
             )
         }?.take(10) ?: emptyList()
-        // 配额紧时高德会静默回空，空结果不落盘
-        if (pois.isNotEmpty()) { placeCache[ck] = pois; persist() }
-        return pois.filter { inCity(it, region) }
     }
 
     /** citylimit 对“香港”这类城市名不总生效，返回前再按城市筛一遍 */

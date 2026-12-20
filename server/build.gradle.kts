@@ -71,8 +71,22 @@ tasks.register<JavaExec>("buildDemoSeed") {
 }
 
 /** 演示服务：内嵌 PG + schema.sql + seed.json，监听 0.0.0.0:8080，每次启动重新种 */
+// 演示服务跑在快照目录里：服务开着时再编译（跑测试等）不会把它正在用的类换掉
+val demoJar = tasks.register<Jar>("demoJar") {
+    archiveFileName.set("sgd-demo.jar")
+    destinationDirectory.set(layout.buildDirectory.dir("demo-jar"))
+    from(sourceSets.main.get().output)
+    from(demo.output)
+}
+val demoSnapshot = tasks.register<Sync>("demoSnapshot") {
+    from(configurations.testRuntimeClasspath)
+    from(demoJar)
+    into(layout.buildDirectory.dir("demo-snapshot"))
+}
 tasks.register<JavaExec>("runDemo") {
     group = "demo"
     mainClass.set("com.shiguangdao.server.demo.RunDemoKt")
     demoProps()
+    dependsOn(demoSnapshot)
+    classpath = fileTree(layout.buildDirectory.dir("demo-snapshot")) { include("*.jar") }
 }

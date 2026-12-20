@@ -20,6 +20,7 @@ import kotlinx.serialization.json.Json
 import java.sql.Connection
 import java.sql.ResultSet
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.OffsetDateTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -277,18 +278,22 @@ class MvpService(ds: DataSource, private val today: () -> LocalDate = { LocalDat
     // ------------------------------------------------------------------ 问小岛
 
     private val askSchema = Qwen.obj(
-        "intent" to Qwen.enum("where", "plan", "remember", "other"),
+        "intent" to Qwen.enum("where", "plan", "adjust", "remember", "other"),
         "city" to Qwen.strOrNull(),
         "days" to Qwen.intOrNull(),
         "start_date" to Qwen.strOrNull(),
         "remember" to Qwen.strOrNull(),
     )
 
-    suspend fun ask(uid: Long, text: String): AskReply {
+    suspend fun ask(uid: Long, req: AskRequest): AskReply {
+        val text = req.text.trim()
+        val now = req.now?.let { runCatching { LocalDateTime.parse(it.take(16)) }.getOrNull() }
+        val onTrip = req.tripId?.let { id -> sql.tx { c -> tripRows(c, me(c, uid).spaceId).firstOrNull { it.id == id } } }
+        if (onTrip != null && now != null && onTrip.covers(now.toLocalDate())) return adjust(uid, onTrip, now, req)
         val t = today()
         val ny = newYear(t)
         val system = """你给情侣出行助手分意图、抽槽位。今天是 $t。
-intent：where 问去哪儿玩 | plan 让排某个城市的行程 | remember 让记住一件事或一个习惯 | other 其他。
+intent：where 问去哪儿玩 | plan 让排某个城市的行程 | adjust 旅途中想改今天的安排（累了、想歇、换地方） | remember 让记住一件事或一个习惯 | other 其他。
 city：提到的城市（只写城市名），没有写 null。days：几天，没说写 null。
 start_date：出发日期 yyyy-MM-dd；“元旦”指 $ny，“周末”指最近的周六；没说写 null。
 remember：要记住的那句话原文，不是 remember 写 null。"""
@@ -306,6 +311,13 @@ remember：要记住的那句话原文，不是 remember 写 null。"""
                 val trip = plan(uid, PlanRequest(city, start.toString(), days))
                 val n = trip.plan.sumOf { it.stops.size }
                 AskReply("plan", "排好啦，${trip.city} ${trip.days} 天 $n 站", trip = trip)
+            }
+            "adjust" -> {
+                val at = now ?: LocalDateTime.now(zone)
+                val all = sql.tx { c -> tripRows(c, me.spaceId) }.filter { it.status == "planned" }
+                val tr = all.firstOrNull { it.covers(at.toLocalDate()) } ?: all.lastOrNull()
+                    ?: return AskReply("other", "还没有排好的行程，先排一趟吧")
+                adjust(uid, tr, if (tr.covers(at.toLocalDate())) at else tr.startDate.atTime(at.toLocalTime()), req)
             }
             "remember" -> {
                 val said = slots.s("remember") ?: text
@@ -368,9 +380,154 @@ remember：要记住的那句话原文，不是 remember 写 null。"""
         return AskReply("where", text, cities = out, followUps = out.take(2).map { "${it.city}${d}天怎么排？" })
     }
 
+    // ------------------------------------------------------------------ 旅途中调整
+
+    /** 休息块不对应收藏，不进 trip_stop（外键指向 spot），按行程版本放内存 */
+    data class RestBlock(val version: Int, val day: Int, val arrive: String, val leave: String, val lng: Double, val lat: Double, val note: String?)
+    val restBlocks = ConcurrentHashMap<Long, RestBlock>()
+    /** 因为下午歇着挪不进去的站：tripId → (版本, 站点) */
+    val restSkips = ConcurrentHashMap<Long, Pair<Int, List<Long>>>()
+
+    private data class StopRec(val day: Int, val seq: Int, val spotId: Long, val arrive: String, val leave: String, val mode: String, val steps: Int)
+
+    private val eveningName = Regex("夜景|夜市|维多利亚港|维港|星光大道|海滨|观景台|庙街|不夜城|码头")
+    private fun shortName(n: String) = n.replace(Regex("""[（(].*"""), "").trim()
+    private fun hhmm(m: Int) = "%02d:%02d".format(m / 60, m % 60)
+    private fun clock(m: Int): String {
+        val h = m / 60; val h12 = if (h > 12) h - 12 else h
+        return when (m % 60) { 0 -> "$h12 点"; 30 -> "$h12 点半"; else -> "$h12:%02d".format(m % 60) }
+    }
+
+    /**
+     * 旅途中“累了、下午想歇”：now 之前的站算走过；今天剩下的站交给 solver 往后几天排，排不下的记“今天下午歇着”；
+     * 今天插休息块，晚上从这座城市的收藏里挑适合晚上去的，外卖从美食收藏里挑。挑选全按规则，大模型只把事实写成话。
+     */
+    private suspend fun adjust(uid: Long, tr: TripRow, now: LocalDateTime, req: AskRequest): AskReply {
+        val me = me(uid)
+        val day = java.time.temporal.ChronoUnit.DAYS.between(tr.startDate, now.toLocalDate()).toInt() + 1
+        val nowMin = now.hour * 60 + now.minute
+        val (spots, stops) = sql.tx { c ->
+            spots(c, me.spaceId) to c.query("select day, seq, spot_id, arrive, leave, mode, steps_est from trip_stop where trip_id = ? and version = ? order by day, seq",
+                tr.id, tr.version) { StopRec(it.getInt(1), it.getInt(2), it.getLong(3), it.getString(4), it.getString(5), it.getString(6), it.getInt(7)) }
+        }
+        val byId = spots.associateBy { it.id }
+        val today = stops.filter { it.day == day }
+        val done = today.filter { (Rules.parseHhmm(it.arrive) ?: 0) < nowMin }
+        val moved = today.filter { (Rules.parseHhmm(it.arrive) ?: 0) >= nowMin }
+        val lng = req.lng; val lat = req.lat
+        val here = if (lng != null && lat != null) lng to lat
+            else done.lastOrNull()?.let { byId.getValue(it.spotId).lng to byId.getValue(it.spotId).lat }
+            ?: throw ApiException("BAD_REQUEST", HttpStatusCode.BadRequest, "没拿到你现在的位置")
+        fun km(s: SpotRow) = Amap.straightMeters(here.first, here.second, s.lng, s.lat) / 1000.0
+        val doneIds = done.map { it.spotId }.toSet()
+        val pool = spots.filter { it.cityAdcode == tr.city && !it.visited && it.id !in doneIds }
+
+        // 晚上去处：适合晚上的（时段是夜景/日落，或维港、星光大道这类）优先，两个人都存过的加分，近的优先
+        fun nightScore(s: SpotRow): Double {
+            val night = s.bestTime?.daypart in setOf("夜景", "日落", "晚上") || eveningName.containsMatchIn(s.name)
+            return (if (night) 3.0 else 0.0) + (if (s.wants.size >= 2) 2.0 else 0.0) - km(s) / 2
+        }
+        val evening = pool.filter { it.kind != "美食" }.maxByOrNull { nightScore(it) }
+        // 外卖：美食收藏里，存的时候留言提到店名或菜的优先，近的优先
+        fun foodScore(s: SpotRow): Double {
+            val w = s.wish ?: ""
+            val named = w.contains(shortName(s.name).take(3)) || (s.dish != null && w.contains(s.dish))
+            return (if (named) 3.0 else 0.0) - km(s) / 3
+        }
+        val takeaway = pool.filter { it.kind == "美食" && km(it) <= 8.0 }.maxByOrNull { foodScore(it) }
+
+        // 去晚上那站的路：高德算（境外配额用完时按直线估）
+        val hereId = -1L
+        val eveLeg = evening?.let { e ->
+            Amap.matrix(listOf(Amap.Pt(hereId, here.first, here.second), Amap.Pt(e.id, e.lng, e.lat)))[hereId]?.get(e.id)
+        }
+        val eveArrive = 19 * 60 + 30
+        val eveMinutes = eveLeg?.let { ceil(it.seconds / 60.0).toInt() } ?: 0
+        val restStart = maxOf(13 * 60 + 30, (nowMin + 20 + 29) / 30 * 30)
+        val restEnd = ((eveArrive - eveMinutes) / 10 * 10).coerceAtLeast(restStart + 60)
+
+        // 节奏记忆先写，后面几天重排就用上
+        val stamp = OffsetDateTime.now(zone)
+        val memText = if (nowMin < 15 * 60) "逛到中午容易累，下午留空" else "逛一天容易累，晚上早点歇"
+        val (memId, memView) = sql.tx { c ->
+            val id = addMemory(c, me.spaceId, "member", uid, MemoryKind.OTHER, "EASY", memText, "trip_edit", "ask:${stamp.toLocalDateTime().withNano(0)}")
+            id to memoryView(c, me, activeMemories(c, me.spaceId).first { it.id == id })
+        }
+
+        // 今天下午的站 + 后面几天原有的站 → solver 重排后面几天
+        val laterIds = stops.filter { it.day > day }.map { it.spotId }
+        val toPlace = (moved.map { it.spotId } + laterIds).distinct().filter { it != evening?.id }.mapNotNull { byId[it] }
+        val mems = sql.tx { c -> activeMemories(c, me.spaceId) }
+        val pace = runCatching { Pace.valueOf(paceEn(tr.pace)) }.getOrDefault(Pace.NORMAL)
+        val restDays = tr.days - day
+        val solved = if (restDays > 0 && toPlace.isNotEmpty()) solve(me, toPlace, mems, tr.startDate.plusDays(day.toLong()), restDays, pace) else null
+        val placedLater = solved?.result?.stops?.map { it.spotId }?.toSet() ?: emptySet()
+        val restSkipped = moved.map { it.spotId }.filter { it != evening?.id && it !in placedLater }
+
+        val newVersion = tr.version + 1
+        sql.tx { c ->
+            val oldSkips = c.query("select spot_id, reason from trip_skip where trip_id = ? and version = ?", tr.id, tr.version) { it.getLong(1) to it.getString(2) }
+            fun put(d: Int, seq: Int, spotId: Long, a: String, l: String, mode: String, steps: Int) =
+                c.exec("""insert into trip_stop (trip_id, version, day, seq, spot_id, arrive, leave, mode, steps_est)
+                    values (?, ?, ?, ?, ?, ?, ?, ?, ?)""", tr.id, newVersion, d.toShort(), seq.toShort(), spotId, a, l, mode.take(4), steps)
+            stops.filter { it.day < day }.forEach { put(it.day, it.seq, it.spotId, it.arrive, it.leave, it.mode, it.steps) }
+            done.forEach { put(it.day, it.seq, it.spotId, it.arrive, it.leave, it.mode, it.steps) }
+            evening?.let { e ->
+                val steps = if (eveLeg?.mode == "walk") (eveLeg.meters / 0.7).toInt() else 300
+                put(day, done.size + 1, e.id, hhmm(eveArrive), hhmm(eveArrive + 60), eveLeg?.mode ?: "walk", steps)
+            }
+            solved?.result?.stops?.forEach { put(it.day + day, it.seq, it.spotId, it.arrive, it.leave, it.mode, it.stepsEst) }
+            val newSkips = (solved?.result?.skipped ?: emptyList()).map { it.first to it.second.name }
+            val scheduled = (doneIds + placedLater + listOfNotNull(evening?.id)).toSet()
+            (newSkips + oldSkips).filter { it.first !in scheduled && it.first !in restSkipped }.distinctBy { it.first }.forEach { (id, r) ->
+                c.exec("insert into trip_skip (trip_id, version, spot_id, reason) values (?, ?, ?, ?) on conflict do nothing", tr.id, newVersion, id, r)
+            }
+            c.exec("update trip set version = ? where id = ?", newVersion, tr.id)
+        }
+        restSkips[tr.id] = newVersion to restSkipped
+        restBlocks[tr.id] = RestBlock(newVersion, day, hhmm(restStart), hhmm(restEnd), here.first, here.second,
+            takeaway?.let { "午饭叫${shortName(it.name)}" })
+        tripUsed[tr.id] = ((tripUsed[tr.id] ?: emptyList()) + (solved?.params?.usedIds ?: emptyList()) + memId).distinct()
+
+        // 事实 → 话
+        fun who(s: SpotRow) = when { s.wants.size >= 2 -> "你俩都存过"; me.userId in s.wants -> "你存过"; else -> "${me.partnerName}存过" }
+        val picks = buildList {
+            takeaway?.let { f ->
+                val why = listOfNotNull(f.wish?.let { "你存的时候说“${it.take(20)}”" } ?: who(f), "离你 %.1f 公里".format(km(f))).joinToString("，")
+                add(AskPick(f.id, shortName(f.name), "takeaway", "现在", why, f.lng, f.lat))
+            }
+            evening?.let { e ->
+                val way = eveLeg?.let { l -> (if (l.mode == "walk") "走过去" else "打车") + (if (l.estimated) "约" else "") + " $eveMinutes 分钟" }
+                val why = listOfNotNull(who(e), way).joinToString("，")
+                add(AskPick(e.id, shortName(e.name), "evening", hhmm(eveArrive), why, e.lng, e.lat))
+            }
+        }
+        val movedNames = moved.mapNotNull { byId[it.spotId]?.name }.filter { it != evening?.name }.map { shortName(it) }
+        val facts = buildList {
+            add("现在 ${hhmm(nowMin)}，下午回酒店歇着，${hhmm(restStart)} 到 ${hhmm(restEnd)}")
+            picks.firstOrNull { it.role == "takeaway" }?.let { add("午饭叫外卖：${it.name}（${it.why}）") }
+            picks.firstOrNull { it.role == "evening" }?.let { add("晚上 ${clock(eveArrive)}去${it.name}（${it.why}）") }
+            if (movedNames.isNotEmpty() && restDays > 0) add("下午原定的${movedNames.take(2).joinToString("、")}挪到第 ${day + 1} 天")
+        }.joinToString("；")
+        val template = buildString {
+            append("下午回酒店歇着吧。")
+            picks.firstOrNull { it.role == "takeaway" }?.let { append("午饭叫${it.name}，${it.why}。") }
+            picks.firstOrNull { it.role == "evening" }?.let { append("晚上 ${clock(eveArrive)}去${it.name}，${it.why}。") }
+        }
+        val text = Copy.rewrite(
+            task = "旅途中对方说累了想歇，按给出的安排回一段话：先说下午歇着，再说午饭叫哪家、为什么，再说晚上几点去哪、怎么去。",
+            facts = facts, template = template, maxLen = 90,
+            good = "下午回酒店歇着吧。午饭叫筷子记，你存那篇时说想试试他家的套餐，离你 2.3 公里。晚上 7 点半去维多利亚港，你存过，走过去 12 分钟。",
+            bad = "辛苦啦！别担心，小岛为您精心规划了完美的下午安排哦~",
+        )
+        return AskReply("adjust", text, memory = memView, trip = trip(uid, tr.id), picks = picks)
+    }
+
     // ------------------------------------------------------------------ 排程
 
-    data class TripRow(val id: Long, val city: Int, val startDate: LocalDate, val days: Int, val pace: String, val status: String, val version: Int)
+    data class TripRow(val id: Long, val city: Int, val startDate: LocalDate, val days: Int, val pace: String, val status: String, val version: Int) {
+        fun covers(d: LocalDate) = !d.isBefore(startDate) && !d.isAfter(startDate.plusDays((days - 1).toLong()))
+    }
 
     private fun tripRows(c: Connection, spaceId: Long) = c.query(
         "select id, city_adcode, start_date, days, pace, status, version from trip where space_id = ? order by id", spaceId,
@@ -414,6 +571,7 @@ remember：要记住的那句话原文，不是 remember 写 null。"""
             m.mapValues { (_, l) -> Leg(ceil(l.seconds / 60.0).toInt(), if (l.mode == "walk") l.meters else 0, l.mode) }
         })
         val params = Rules.memoryParams(mems.map { MemFact(it.id, it.kind, it.value) }, pace)
+        val pace = params.pace ?: pace
         val candidates = cands.map { s ->
             val want = when {
                 s.wants.size >= 2 -> WantOwner.BOTH
@@ -462,15 +620,19 @@ remember：要记住的那句话原文，不是 remember 写 null。"""
         val plan = (1..tr.days).map { d ->
             val date = tr.startDate.plusDays((d - 1).toLong())
             val list = stops.filter { it.day == d }
-            TripDay(d, date.toString(), list.map { st ->
+            val views = list.map { st ->
                 val s = spots.getValue(st.spotId)
                 TripStopView(s.id, s.name, s.kind, st.arrive, st.leave, if (st.mode.isBlank()) "transit" else st.mode,
                     wantOf(me, s.wants), stopNote(s, date, st.arrive), s.lng, s.lat)
-            }, list.sumOf { it.steps })
+            }
+            val rest = restBlocks[tripId]?.takeIf { it.version == tr.version && it.day == d }
+                ?.let { TripStopView(0, "回酒店歇着", "REST", it.arrive, it.leave, "transit", "me", it.note, it.lng, it.lat) }
+            TripDay(d, date.toString(), (views + listOfNotNull(rest)).sortedBy { it.arrive }, list.sumOf { it.steps })
         }
         val skipped = c.query("select spot_id, reason from trip_skip where trip_id = ? and version = ?", tripId, tr.version) {
             it.getLong(1) to SkipReason.valueOf(it.getString(2))
-        }.mapNotNull { (id, r) -> spots[id]?.let { SkippedSpot(id, it.name, Rules.skipText(r)) } }
+        }.mapNotNull { (id, r) -> spots[id]?.let { SkippedSpot(id, it.name, Rules.skipText(r)) } } +
+            (restSkips[tripId]?.takeIf { it.first == tr.version }?.second ?: emptyList()).mapNotNull { id -> spots[id]?.let { SkippedSpot(id, it.name, "今天下午歇着") } }
         val usedIds = tripUsed[tripId] ?: emptyList()
         val allMem = c.query("select id, scope, member_id, kind, value, text, source_type, source_ref, recorded_at from memory where space_id = ?", me.spaceId) { memRow(it) }
         val used = usedIds.mapNotNull { id -> allMem.firstOrNull { it.id == id } }.map { memoryView(c, me, it) }

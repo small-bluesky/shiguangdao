@@ -9,7 +9,7 @@ import com.shiguangdao.shared.config.SolverConfig
 data class MemFact(val id: Long, val kind: MemoryKind, val value: String?)
 
 /** 记忆转出的排程参数；usedIds 只含真正改变了参数的记忆 */
-data class MemoryParams(val stepCap: Int?, val dayStartMinutes: Int?, val usedIds: List<Long>)
+data class MemoryParams(val stepCap: Int?, val dayStartMinutes: Int?, val usedIds: List<Long>, val pace: Pace? = null)
 
 /**
  * 规则层（纯函数，单测覆盖）：大模型只抽取和改写，取值全在这里定。
@@ -34,7 +34,9 @@ object Rules {
         val budgetStart = SolverConfig.DAY_BUDGET.getValue(pace).first
         val latest = starts.maxByOrNull { it.second }
         val dayStart = latest?.takeIf { it.second > budgetStart }?.also { used += it.first.id }?.second
-        return MemoryParams(stepCap, dayStart, used)
+        // “逛到中午容易累，下午留空”这类节奏记忆（value=EASY）：正常、暴走都降到轻松档
+        val easy = memories.firstOrNull { it.kind == MemoryKind.OTHER && it.value == "EASY" }?.takeIf { pace != Pace.EASY }?.also { used += it.id }
+        return MemoryParams(stepCap, dayStart, used, if (easy != null) Pace.EASY else null)
     }
 
     /** “走太多/有点赶” → 步数上限 = 本趟单日最多步数 × 0.8，向下取整到千（最少 1000） */
