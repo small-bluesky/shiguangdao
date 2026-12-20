@@ -72,6 +72,8 @@ private fun MainTabs(home: com.shiguangdao.app.home.HomeUiState, sharedText: Str
     var showSaveLink by remember { mutableStateOf(sharedText != null) }
     var saveLinkInitial by remember { mutableStateOf(sharedText) }
     var recognizeState by remember { mutableStateOf<RecognizeUiState>(RecognizeUiState.Idle) }
+    // T2.4.8 会话勾选状态：补截图后按地点名恢复（F1-R11 勾选保持）
+    var sessionChecked by remember { mutableStateOf<Map<String, Boolean>>(emptyMap()) }
     val scope = rememberCoroutineScope()
     val flow = remember { RecognizeFlow(MockRecognitionApi()) }
 
@@ -102,6 +104,20 @@ private fun MainTabs(home: com.shiguangdao.app.home.HomeUiState, sharedText: Str
                     onSave = { indexes, wish ->
                         // mock 保存：N3 联调时换 POST /v1/recognitions/{id}/save（结构已定，shared RecognitionSave）
                         recognizeState = RecognizeUiState.Saved(indexes.size, wish)
+                    },
+                    sessionChecked = sessionChecked,
+                    onCheckedChange = { sessionChecked = it },
+                    onSupplement = { imageCount ->
+                        // 补截图：partialOf 关联原任务（T2.4.8），结果并入同一列表
+                        val originId = (recognizeState as? RecognizeUiState.Done)?.recognitionId
+                        scope.launch {
+                            flow.run(
+                                kind = "screenshot",
+                                shortUrl = null,
+                                imageCount = imageCount,
+                                partialOf = originId,
+                            ) { state -> recognizeState = state }
+                        }
                     },
                 )
                 showSaveLink -> SaveLinkScreen(

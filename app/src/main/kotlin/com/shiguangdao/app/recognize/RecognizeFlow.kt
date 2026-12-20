@@ -11,7 +11,10 @@ sealed class RecognizeUiState {
     data object Idle : RecognizeUiState()
     data class Submitting(val kind: String) : RecognizeUiState()
     data class Polling(val recognitionId: Long, val step: Int) : RecognizeUiState()
-    data class Done(val result: com.shiguangdao.shared.RecognitionResult) : RecognizeUiState()
+    data class Done(
+        val recognitionId: Long,
+        val result: com.shiguangdao.shared.RecognitionResult,
+    ) : RecognizeUiState()
     data class Saved(val count: Int, val wish: String?) : RecognizeUiState()
     data class Failed(val message: String) : RecognizeUiState()
 }
@@ -33,12 +36,18 @@ class RecognizeFlow(private val api: RecognitionApi) {
         kind: String,
         shortUrl: String?,
         imageCount: Int,
+        partialOf: Long? = null,
         onState: (RecognizeUiState) -> Unit,
     ) {
         try {
             onState(RecognizeUiState.Submitting(kind))
             val accepted = api.submit(
-                RecognitionSubmit(kind = kind, shortUrl = shortUrl, imageCount = imageCount),
+                RecognitionSubmit(
+                    kind = kind,
+                    shortUrl = shortUrl,
+                    imageCount = imageCount,
+                    partialOf = partialOf,
+                ),
             )
             // 提交后立即拿 recognition_id（T2.3.3 验收出口）
             var pollRound = 0
@@ -48,7 +57,7 @@ class RecognizeFlow(private val api: RecognitionApi) {
                 pollRound++
                 when (result.status) {
                     "done" -> {
-                        onState(RecognizeUiState.Done(result))
+                        onState(RecognizeUiState.Done(accepted.recognitionId, result))
                         return
                     }
                     "failed" -> {

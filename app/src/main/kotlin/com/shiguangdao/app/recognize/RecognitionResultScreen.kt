@@ -1,5 +1,8 @@
 package com.shiguangdao.app.recognize
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -29,24 +32,35 @@ import com.shiguangdao.shared.RecognitionPlace
 import com.shiguangdao.shared.RecognitionResult
 
 /**
- * 识别结果页（T2.4.7，对齐原型 v2.2 交互）。
+ * 识别结果页（T2.4.7 + T2.4.8，对齐原型 v2.2 交互）。
  * 自上而下：原笔记卡 → 留言框 → 按城市分段的地点列表（勾选/状态标签）→ 存储按钮。
  * 勾选规则（F1-R17/R18）：你存过的置灰不可勾；对方存过的默认勾上；新点默认勾上。
+ * 降级（T2.4.8）：partial 且无地点 → 「这篇读不全，截图补一下」；补截图结果并入同一列表，
+ * 勾选状态按地点名保持（initialChecked 由会话层传入）。
  */
 @Composable
 fun RecognitionResultScreen(
     result: RecognitionResult,
+    initialChecked: Map<String, Boolean> = emptyMap(),
+    onCheckedChange: (Map<String, Boolean>) -> Unit = {},
+    onSupplement: (imageCount: Int) -> Unit = {},
     onSave: (selectedIndexes: List<Int>, wish: String?) -> Unit,
 ) {
-    // 勾选状态：index → 是否勾选（mine 不可勾不进表）
-    val selectable = result.places.withIndex()
-        .filter { it.value.tag != "mine" }
-        .associate { it.index to (it.value.tag != "mine") }
-    val checked = remember { mutableStateOf(selectable) }
+    // 勾选状态：index → 是否勾选（mine 不可勾不进表）；补截图后按 name 恢复会话勾选
+    val checked = remember(result) {
+        val defaults = result.places.withIndex()
+            .filter { it.value.tag != "mine" }
+            .associate { (index, place) -> index to (initialChecked[place.name] ?: true) }
+        mutableStateOf(defaults)
+    }
     var wish by remember { mutableStateOf("") }
 
     val checkedCount = checked.value.count { it.value }
     val grouped = result.places.withIndex().groupBy { it.value.city ?: "其他" }
+
+    val pickImages = rememberLauncherForActivityResult(
+        ActivityResultContracts.PickMultipleVisualMedia(maxItems = 9),
+    ) { uris -> if (uris.isNotEmpty()) onSupplement(uris.size) }
 
     Column(
         modifier = Modifier
@@ -55,6 +69,11 @@ fun RecognitionResultScreen(
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         NoteCard(result)
+        if (result.partial && result.places.isEmpty()) {
+            PartialCard {
+                pickImages.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+            }
+        }
         WishInput(wish) { wish = it }
         grouped.forEach { (city, places) ->
             Text(
@@ -67,7 +86,15 @@ fun RecognitionResultScreen(
                     checked = checked.value[index] == true,
                     onToggle = {
                         if (place.tag != "mine") {
-                            checked.value = checked.value.toMutableMap().apply { put(index, !(checked.value[index] ?: false)) }
+                            checked.value = checked.value.toMutableMap().apply {
+                                put(index, !(checked.value[index] ?: false))
+                            }
+                            // 按地点名上报会话层（补截图后恢复用）
+                            onCheckedChange(
+                                result.places.withIndex()
+                                    .filter { it.value.tag != "mine" }
+                                    .associate { (i, p) -> p.name to (checked.value[i] == true) },
+                            )
                         }
                     },
                 )
@@ -86,6 +113,30 @@ fun RecognitionResultScreen(
             modifier = Modifier.fillMaxWidth(),
         ) {
             Text("存 $checkedCount 个")
+        }
+    }
+}
+
+/** 读不全提示卡（F1-R11：不阻断，可补截图或直接存已认出的） */
+@Composable
+private fun PartialCard(onPickImages: () -> Unit) {
+    Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = MaterialTheme.colorScheme.tertiaryContainer,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Row(
+            modifier = Modifier.padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text("这篇读不全", style = MaterialTheme.typography.titleSmall)
+                Text(
+                    "笔记被删或被风控。截图补一下，认出的地点照样能存。",
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+            Button(onClick = onPickImages) { Text("选截图") }
         }
     }
 }

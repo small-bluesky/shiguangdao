@@ -28,6 +28,9 @@ fun RecognizingScreen(
     onRetry: () -> Unit,
     onClose: () -> Unit,
     onSave: (selectedIndexes: List<Int>, wish: String?) -> Unit = { _, _ -> },
+    sessionChecked: Map<String, Boolean> = emptyMap(),
+    onCheckedChange: (Map<String, Boolean>) -> Unit = {},
+    onSupplement: (imageCount: Int) -> Unit = {},
 ) {
     Column(
         modifier = Modifier
@@ -42,6 +45,9 @@ fun RecognizingScreen(
             is RecognizeUiState.Failed -> Failed(state.message, onRetry, onClose)
             is RecognizeUiState.Done -> RecognitionResultScreen(
                 result = state.result,
+                initialChecked = sessionChecked,
+                onCheckedChange = onCheckedChange,
+                onSupplement = onSupplement,
                 onSave = onSave,
             )
             is RecognizeUiState.Saved -> Saved(state, onClose)
