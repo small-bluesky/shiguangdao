@@ -2,6 +2,7 @@ package com.shiguangdao.solver
 
 import com.shiguangdao.shared.SkipReason
 import com.shiguangdao.shared.TripStop
+import com.shiguangdao.shared.WantOwner
 import com.shiguangdao.shared.config.SolverConfig
 import kotlin.math.max
 import kotlin.math.min
@@ -121,6 +122,8 @@ class IlsSolver : TripSolver {
             }
             seg++
         }
+        // 公平（技术文档 6.2 第 4 条）：拿到最好解后做单人想去的点互换
+        best = fairSwap(best, inst)
         val elapsedMs = (System.nanoTime() - t0) / 1_000_000
         return toResult(best, inst, request, elapsedMs)
     }
@@ -239,6 +242,88 @@ class IlsSolver : TripSolver {
 
     private fun totalScore(sol: Solution, inst: ToptwInstance): Int =
         sol.scheduled.sumOf { inst.nodes[it].score }
+
+    // ---- 公平交换（T3.1.3，F4-R10：Kozak 2010、Masthoff 2004）----
+
+    /** 两人各自排进的单人点数（都想去不计差） */
+    private fun counts(sol: Solution, inst: ToptwInstance): Pair<Int, Int> {
+        var me = 0
+        var partner = 0
+        for (idx in sol.scheduled) {
+            when (inst.nodes[idx].want) {
+                WantOwner.ME -> me++
+                WantOwner.PARTNER -> partner++
+                else -> Unit
+            }
+        }
+        return me to partner
+    }
+
+    /**
+     * 公平交换：把「多的一方」已排的单人点换成「少的一方」未排的单人点，
+     * 总分不降且两人点数差变小才换；换不动即停。在副本上尝试，失败不影响原解。
+     */
+    private fun fairSwap(sol: Solution, inst: ToptwInstance): Solution {
+        var current = sol
+        while (true) {
+            val (me, partner) = counts(current, inst)
+            val diff = maxOf(me, partner) - minOf(me, partner)
+            // 差 < 2 时换一次（-1/+1）差不会变小，无交换空间
+            if (diff < 2) break
+            val removeWant = if (me > partner) WantOwner.ME else WantOwner.PARTNER
+            val insertWant = if (me > partner) WantOwner.PARTNER else WantOwner.ME
+            val oldScore = totalScore(current, inst)
+            var next: Solution? = null
+            for (routeIdx in current.routes.indices) {
+                for (pos in current.routes[routeIdx].seq.indices) {
+                    val nodeIdx = current.routes[routeIdx].seq[pos]
+                    if (inst.nodes[nodeIdx].want != removeWant) continue
+                    val trial = copySolution(current, inst)
+                    trial.routes[routeIdx].seq.removeAt(pos)
+                    trial.routes[routeIdx].recompute(inst)
+                    trial.scheduled.remove(nodeIdx)
+                    if (!insertBestUnscheduled(trial, inst, insertWant)) continue
+                    val (me2, partner2) = counts(trial, inst)
+                    val newDiff = maxOf(me2, partner2) - minOf(me2, partner2)
+                    if (newDiff < diff && totalScore(trial, inst) >= oldScore) {
+                        next = trial
+                        break
+                    }
+                }
+                if (next != null) break
+            }
+            if (next == null) break
+            current = next
+        }
+        return current
+    }
+
+    private fun copySolution(sol: Solution, inst: ToptwInstance): Solution {
+        val routes = sol.routes.map { RRoute(it.dayIdx, it.day, it.seq.toMutableList()) }
+        routes.forEach { it.recompute(inst) }
+        return Solution(routes)
+    }
+
+    /** 在未排点里找指定归属的点，取「得分²÷增加时间」最优的可行插入执行；成功与否 */
+    private fun insertBestUnscheduled(sol: Solution, inst: ToptwInstance, want: WantOwner): Boolean {
+        var bestMove: Move? = null
+        for (u in inst.nodes.indices) {
+            if (u in sol.scheduled || inst.nodes[u].want != want) continue
+            for (r in sol.routes.indices) {
+                val route = sol.routes[r]
+                if (inst.nodes[u].windows[route.day.day].isNullOrEmpty()) continue
+                for (pos in 0..route.seq.size) {
+                    val m = tryInsert(sol, inst, r, pos, u) ?: continue
+                    if (bestMove == null || m.ratio > bestMove.ratio) bestMove = m
+                }
+            }
+        }
+        val mv = bestMove ?: return false
+        sol.routes[mv.routeIdx].seq.add(mv.pos, mv.node)
+        sol.routes[mv.routeIdx].recompute(inst)
+        sol.scheduled.add(mv.node)
+        return true
+    }
 
     // ---- 结果转换 ----
 

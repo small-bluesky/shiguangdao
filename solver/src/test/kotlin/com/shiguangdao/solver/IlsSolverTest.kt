@@ -265,4 +265,62 @@ class IlsSolverTest {
             "暖启动结果不差于旧解（${warm.stops.size} ≥ ${prev.stops.size}）",
         )
     }
+
+    // ---- 公平交换（T3.1.3，F4-R10）----
+
+    @Test
+    fun `不对称用例交换后点数差变小且总分不降`() {
+        // 步数只够 3 站（2 腿×7000+900=14900 ≤ 15000，4 站超）；ME 4 点 + PARTNER 2 点，
+        // 贪心先排满 ME（3:0）→ 公平交换换成 2 ME + 1 PARTNER（差 3 → 1）
+        val ids = (1L..6L).toList()
+        val result = solver.solve(
+            request(
+                *ids.map {
+                    val want = if (it <= 4) WantOwner.ME else WantOwner.PARTNER
+                    CandidateSpot(spot(it, SpotKind.PLAY), want)
+                }.toTypedArray(),
+                travel = fullMatrix(ids, walkMeters = 5000),
+                stepCapOverride = 15000,
+            ),
+        )
+        // 总分不降：单人点 10 分/个，排进点数不变即总分不变
+        assertEquals(3, result.stops.size, "交换不减少排进点数（总分不降）")
+        val scheduled = result.stops.map { it.spotId }
+        val meCnt = scheduled.count { it <= 4 }
+        val partnerCnt = scheduled.count { it > 4 }
+        assertTrue(partnerCnt >= 1, "少的一方（PARTNER）应至少排进 1 个，实际 $scheduled")
+        assertTrue(
+            maxOf(meCnt, partnerCnt) - minOf(meCnt, partnerCnt) <= 1,
+            "两人单人点数差应 ≤ 1，实际 ME=$meCnt PARTNER=$partnerCnt",
+        )
+    }
+
+    @Test
+    fun `已均衡时不交换`() {
+        val ids = listOf(1L, 2L)
+        val result = solver.solve(
+            request(
+                CandidateSpot(spot(1, SpotKind.PLAY), WantOwner.ME),
+                CandidateSpot(spot(2, SpotKind.PLAY), WantOwner.PARTNER),
+                travel = fullMatrix(ids),
+            ),
+        )
+        assertEquals(2, result.stops.size)
+        assertEquals(setOf(1L, 2L), result.stops.map { it.spotId }.toSet())
+    }
+
+    @Test
+    fun `对方无可插点时保持原解`() {
+        // 只有 ME 的点：无对方点可换，保持 3 站 ME
+        val ids = (1L..4L).toList()
+        val result = solver.solve(
+            request(
+                *ids.map { CandidateSpot(spot(it, SpotKind.PLAY), WantOwner.ME) }.toTypedArray(),
+                travel = fullMatrix(ids, walkMeters = 5000),
+                stepCapOverride = 15000,
+            ),
+        )
+        assertEquals(3, result.stops.size)
+        assertTrue(result.stops.map { it.spotId }.all { it <= 4L })
+    }
 }

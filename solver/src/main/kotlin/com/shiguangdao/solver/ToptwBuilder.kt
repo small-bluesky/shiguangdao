@@ -24,6 +24,8 @@ data class ToptwNode(
     val index: Int,
     val spotId: Long,
     val name: String,
+    /** 谁想去（T3.1.3 公平交换用；得分由它推导） */
+    val want: WantOwner,
     /** 都想去 100 / 单人 10（SolverConfig，F4-R10） */
     val score: Int,
     /** 停留时长（分钟，按点位类型） */
@@ -229,6 +231,7 @@ object ToptwBuilder {
             index = index,
             spotId = spot.id,
             name = spot.name,
+            want = candidate.want,
             score = if (candidate.want == WantOwner.BOTH) {
                 SolverConfig.SCORE_BOTH_WANT
             } else {
