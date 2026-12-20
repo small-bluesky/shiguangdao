@@ -1,26 +1,21 @@
-# 系统文件
-.DS_Store
-Thumbs.db
-Desktop.ini
+# Gradle
+.gradle/
+build/
+!gradle/wrapper/gradle-wrapper.jar
 
-# 编辑器
-.vscode/
+# Android / IDE
+local.properties
 .idea/
-*.swp
+*.iml
+captures/
+.kotlin/
 
-# Node
-node_modules/
-dist/
+# JVM
+*.hprof
+hs_err_pid*
+
+# 日志与临时
 *.log
-
-# Python
-__pycache__/
-*.pyc
-.venv/
-
-# 临时文件
-*.tmp
-~$*
-# 工具生成
-.security/
-.codeartsdoer/
+tmp/
+# 本地构建环境（JDK/Gradle/Android SDK，不入库）
+tools/

@@ -1,0 +1,6 @@
+# 小红书复制文字样本表（T1.2.1，F0-R1）
+# 字段：sample_raw（复制出的完整文字）、short_link（提取的短链）、format_version（格式版本）、captured_at（采集时间）、device（机型/系统）、app_version（小红书版本）
+# 采集方法：真机打开小红书 → 任一笔记右上角「分享」→「复制链接」→ 粘贴进本表；目标 20 条真实样本，覆盖图文笔记/视频笔记/单地点/一篇多地点
+# 下方第 1 条为示例（原型演示数据），真机采集后逐行追加替换；短链提取规则（shared/XhsLink.kt）按本表逐条回归（T1.2.2 验收）
+sample_raw,short_link,format_version,captured_at,device,app_version
+"哈尔滨+吉林｜雾凇季吃喝玩乐 10 站 冰雪大世界、老昌春饼、雾凇岛… http://xhslink.com/a/Xh9kQ2 复制后打开【小红书】查看笔记！",http://xhslink.com/a/Xh9kQ2,示例,2026-12-20,示例机型,示例版本

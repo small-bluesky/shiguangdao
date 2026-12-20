@@ -1,0 +1,38 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["city", "places"],
+  "properties": {
+    "city": { "type": ["string", "null"] },
+    "author": { "type": ["string", "null"] },
+    "published_on": { "type": ["string", "null"], "pattern": "^\\d{4}-\\d{2}(-\\d{2})?$" },
+    "ocr_text": { "type": ["string", "null"], "maxLength": 4000 },
+    "places": {
+      "type": "array",
+      "maxItems": 30,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "city", "kind", "how", "best_time", "evidence"],
+        "properties": {
+          "name": { "type": "string", "maxLength": 30 },
+          "city": { "type": ["string", "null"], "maxLength": 20 },
+          "kind": { "enum": ["机位", "街区", "景区", "美食", "玩"] },
+          "dish": { "type": ["string", "null"], "maxLength": 40 },
+          "how": { "type": ["string", "null"], "maxLength": 30 },
+          "best_time": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["months", "daypart", "weather"],
+            "properties": {
+              "months": { "type": "array", "items": { "type": "integer", "minimum": 1, "maximum": 12 } },
+              "daypart": { "enum": ["日出", "上午", "下午", "傍晚", "日落", "夜景", null] },
+              "weather": { "enum": ["雪", "雪后", "雾凇", "晴", "雾", null] }
+            }
+          },
+          "evidence": { "type": "string", "maxLength": 80 }
+        }
+      }
+    }
+  }
+}
