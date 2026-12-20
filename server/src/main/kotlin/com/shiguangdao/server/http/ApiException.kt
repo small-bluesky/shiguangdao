@@ -30,11 +30,11 @@ fun notFound(message: String = "资源不存在") =
 fun insufficientCoins() =
     ApiException(ErrorCode.INSUFFICIENT_COINS.code, HttpStatusCode.BadRequest, "余额不够")
 
-fun inviteExpired() =
-    ApiException(ErrorCode.INVITE_EXPIRED.code, HttpStatusCode.BadRequest, "邀请已过期")
+fun inviteExpired(message: String = "邀请已过期，请对方重新发起") =
+    ApiException(ErrorCode.INVITE_EXPIRED.code, HttpStatusCode.BadRequest, message)
 
-fun inviteConflict() =
-    ApiException(ErrorCode.INVITE_CONFLICT.code, HttpStatusCode.BadRequest, "对方已有空间")
+fun inviteConflict(message: String = "对方已有空间") =
+    ApiException(ErrorCode.INVITE_CONFLICT.code, HttpStatusCode.BadRequest, message)
 
 /** StatusPages：ApiException → {code, message}；未知异常 → 500（不泄露内部信息） */
 fun Application.installErrorMapping() {

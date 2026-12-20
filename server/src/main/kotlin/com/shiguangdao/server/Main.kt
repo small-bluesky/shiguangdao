@@ -3,6 +3,8 @@ package com.shiguangdao.server
 import com.shiguangdao.server.db.AppDb
 import com.shiguangdao.server.db.Db
 import com.shiguangdao.server.http.installErrorMapping
+import com.shiguangdao.server.space.SpaceService
+import com.shiguangdao.server.space.spaceRoutes
 import io.ktor.server.application.Application
 import io.ktor.server.application.install
 import io.ktor.server.application.log
@@ -47,4 +49,7 @@ fun Application.module() {
             call.respondText("""{"status":"ok","service":"shiguangdao-server"}""")
         }
     }
+
+    // 业务路由：provider 注入——数据库初始化失败时 /health 仍可用，业务请求时才暴露具体错误
+    spaceRoutes { SpaceService(AppDb.instance) }
 }
