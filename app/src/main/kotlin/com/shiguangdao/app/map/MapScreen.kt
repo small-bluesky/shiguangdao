@@ -84,6 +84,8 @@ fun MapScreen(modifier: Modifier = Modifier) {
     var data by remember { mutableStateOf<IslandMap?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var selected by remember { mutableStateOf<SpotPin?>(null) }
+    var lastShown by remember { mutableStateOf<SpotPin?>(null) }
+    if (selected != null && selected != lastShown) lastShown = selected
     var focusCity by rememberSaveable { mutableStateOf<String?>(null) }
     // 每次点城市都要飞，哪怕点的是同一个：用序号触发
     var flyTick by remember { mutableStateOf(0) }
@@ -156,7 +158,8 @@ fun MapScreen(modifier: Modifier = Modifier) {
             exit = slideOutVertically { it } + fadeOut(),
             modifier = Modifier.align(Alignment.BottomCenter),
         ) {
-            val spot = selected
+            // 收起动画期间 selected 已是 null，用最后一次的卡片内容
+            val spot = selected ?: lastShown
             if (spot != null && session != null) SpotCard(spot, session!!, onClose = { selected = null })
         }
     }
