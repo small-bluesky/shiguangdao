@@ -1,5 +1,6 @@
 package com.shiguangdao.app.privacy
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -7,66 +8,55 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
+import com.shiguangdao.app.R
+import com.shiguangdao.app.ui.IslandCard
+import com.shiguangdao.app.ui.PillButton
 
 /**
- * 隐私政策同意页（T1.1.2）。
- * 首次启动、用户未同意时显示；「同意」进入 App 并触发 SDK 初始化；「不同意」退出。
+ * 隐私同意页：首次启动、未同意时显示。“同意”进入 App 并按序初始化 SDK（高德最先）；“不同意”退出。
+ * 只写这一版实际会做的事：存哪些数据、什么时候读剪贴板、用了哪个第三方 SDK。
  */
 @Composable
 fun PrivacyConsentScreen(
     onAgree: () -> Unit,
     onDecline: () -> Unit,
 ) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        Text("欢迎使用拾光岛", style = MaterialTheme.typography.headlineMedium)
-        Text("使用前，请阅读并同意《隐私政策》", style = MaterialTheme.typography.bodyMedium)
-
-        Text(
-            text = PRIVACY_SUMMARY,
-            style = MaterialTheme.typography.bodySmall,
-        )
-
-        Spacer(modifier = Modifier.height(8.dp))
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            OutlinedButton(onClick = onDecline, modifier = Modifier.weight(1f)) {
-                Text("不同意并退出")
+    Column(Modifier.fillMaxSize().navigationBarsPadding().padding(horizontal = 24.dp)) {
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+            Spacer(Modifier.height(40.dp))
+            Image(painterResource(R.drawable.island_logo), contentDescription = null, modifier = Modifier.size(96.dp))
+            Spacer(Modifier.height(16.dp))
+            Text("用之前，先看一下隐私说明", style = MaterialTheme.typography.headlineSmall)
+            Spacer(Modifier.height(20.dp))
+            IslandCard(Modifier.fillMaxWidth()) {
+                Item("存什么", "你们存的地点、行程、存档里的回答，和小岛记下的事。")
+                Spacer(Modifier.height(14.dp))
+                Item("剪贴板", "回到 App 时读一次，只认小红书链接，不存原文。")
+                Spacer(Modifier.height(14.dp))
+                Item("第三方", "地图用高德 SDK，你同意后才启动。")
             }
-            Button(onClick = onAgree, modifier = Modifier.weight(1f)) {
-                Text("同意并继续")
-            }
+        }
+        Row(Modifier.fillMaxWidth().padding(vertical = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            PillButton("不同意", onClick = onDecline, filled = false, modifier = Modifier.weight(1f))
+            PillButton("同意", onClick = onAgree, modifier = Modifier.weight(1f))
         }
     }
 }
 
-private const val PRIVACY_SUMMARY = """
-我们收集的信息：
-· 手机号（仅存哈希，用于双人空间和旅行币账户）
-· 你存的收藏点位、行程、与小岛的对话记忆
-
-我们在什么时机读剪贴板：
-· App 回到前台时读一次，只识别小红书分享链接；识别后不存原文。「我的 › 设置」里可关闭。
-
-第三方 SDK 清单（高德地图、阿里云推送、号码认证、微信支付、支付宝）各自收集什么，见《隐私政策》全文。
-
-你可以随时在「我的 › 设置」里关闭剪贴板识别和推送；注销账户会删除你的全部数据。
-"""
+@Composable
+private fun Item(title: String, body: String) {
+    Text(title, style = MaterialTheme.typography.titleSmall)
+    Spacer(Modifier.height(4.dp))
+    Text(body, style = MaterialTheme.typography.bodyMedium)
+}

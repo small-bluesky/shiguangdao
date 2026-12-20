@@ -2,59 +2,107 @@ package com.shiguangdao.app
 
 import android.content.Intent
 import android.os.Bundle
+import android.view.ViewTreeObserver
+import android.view.WindowManager
+import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.Place
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import com.shiguangdao.app.home.HOME_MOCK
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.unit.dp
+import com.shiguangdao.app.api.IslandApi
+import com.shiguangdao.app.archive.ArchiveScreen
+import com.shiguangdao.app.ask.AskHolder
+import com.shiguangdao.app.ask.AskScreen
+import com.shiguangdao.app.clipboard.ClipLifecycleObserver
 import com.shiguangdao.app.home.HomeScreen
+import com.shiguangdao.app.map.MapScreen
+import com.shiguangdao.app.me.MeScreen
+import com.shiguangdao.app.me.TripsListScreen
+import com.shiguangdao.app.memory.MemoryScreen
 import com.shiguangdao.app.privacy.PrivacyConsentScreen
-import com.shiguangdao.app.recognize.MockRecognitionApi
-import com.shiguangdao.app.recognize.RecognizeFlow
-import com.shiguangdao.app.recognize.RecognizeUiState
-import com.shiguangdao.app.recognize.RecognizingScreen
-import com.shiguangdao.app.savelink.SaveLinkScreen
+import com.shiguangdao.app.savelink.SaveLinkFlow
+import com.shiguangdao.app.trip.TripHolder
+import com.shiguangdao.app.trip.TripScreen
+import com.shiguangdao.app.ui.ErrorPage
+import com.shiguangdao.app.ui.LoadingPage
+import com.shiguangdao.app.ui.errorText
+import com.shiguangdao.app.ui.theme.Island
+import com.shiguangdao.app.ui.theme.IslandTheme
+import com.shiguangdao.app.ui.whoOf
+import com.shiguangdao.shared.DemoSession
+import com.shiguangdao.shared.HomeView
 import kotlinx.coroutines.launch
 
 /**
- * 单 Activity 入口（T1.1.2 + T2.7.1 + T2.3.2/3.3）。
- * 未同意隐私政策 → 隐私协议页（无 SDK 初始化）；
- * 同意后 → 底栏三 Tab；系统分享（ACTION_SEND）直接落存链接页并带入内容。
+ * 单 Activity 入口。
+ * 未同意隐私政策 → 隐私协议页（不初始化任何 SDK）；同意后自动以耿耿登录，进底栏三 Tab。
+ * 系统分享（ACTION_SEND）进来的文字走存链接流程。
  */
 class MainActivity : ComponentActivity() {
+    private val sharedText = mutableStateOf<String?>(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // 键盘弹起时缩小内容区，聊天输入条跟着上移
+        window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
         val gate = (application as ShiguangdaoApp).privacyGate
-        // T2.3.2 分享接收：从小红书分享面板进来，文字直接带入存链接页
-        val sharedText = extractSharedText(intent)
+        sharedText.value = extractSharedText(intent)
         setContent {
-            MaterialTheme {
-                Surface(modifier = Modifier.fillMaxSize()) {
-                    if (gate.isAgreed()) {
-                        MainTabs(home = HOME_MOCK, sharedText = sharedText)
+            IslandTheme {
+                var agreed by remember { mutableStateOf(gate.isAgreed()) }
+                Box(Modifier.fillMaxSize().background(Island.Cream)) {
+                    if (agreed) {
+                        IslandRoot(sharedText)
                     } else {
-                        PrivacyConsentScreen(
-                            onAgree = { gate.agree() },
-                            onDecline = { finish() },
-                        )
+                        Box(Modifier.statusBarsPadding()) {
+                            PrivacyConsentScreen(
+                                onAgree = { gate.agree(); agreed = true },
+                                onDecline = { finish() },
+                            )
+                        }
                     }
                 }
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        extractSharedText(intent)?.let { sharedText.value = it }
     }
 
     private fun extractSharedText(intent: Intent?): String? =
@@ -63,90 +111,199 @@ class MainActivity : ComponentActivity() {
             ?.takeIf { it.isNotBlank() }
 }
 
-private enum class Tab(val label: String) { GO("出发"), MAP("地图"), ME("我的") }
+/** 启动：登录（默认耿耿），加载时奶油底 + logo，连不上写原因 + 重试 */
+@Composable
+private fun IslandRoot(sharedText: MutableState<String?>) {
+    var who by remember { mutableStateOf("gengeng") }
+    var attempt by remember { mutableIntStateOf(0) }
+    var error by remember { mutableStateOf<String?>(null) }
+    val session by IslandApi.session.collectAsState()
+
+    LaunchedEffect(who, attempt) {
+        if (session != null) return@LaunchedEffect
+        error = null
+        try {
+            IslandApi.login(who)
+        } catch (e: Exception) {
+            error = errorText(e)
+        }
+    }
+
+    val s = session
+    when {
+        s != null -> key(s.userId) { MainShell(s, sharedText) }
+        error != null -> ErrorPage(error!!) { attempt++ }
+        else -> LoadingPage()
+    }
+}
+
+/** 子页面：压在底栏之上，系统返回键逐层退回 */
+private sealed interface Route {
+    class Ask(val holder: AskHolder) : Route
+    class Trip(val holder: TripHolder) : Route
+    class Archive(val tripId: Long) : Route
+    data object Memories : Route
+    data object Trips : Route
+    class SaveLink(val initialText: String?) : Route
+}
+
+private enum class Tab(val label: String, val icon: ImageVector) {
+    GO("出发", Icons.Outlined.Home),
+    MAP("地图", Icons.Outlined.Place),
+    ME("我的", Icons.Outlined.Person),
+}
 
 @Composable
-private fun MainTabs(home: com.shiguangdao.app.home.HomeUiState, sharedText: String? = null) {
-    var current by remember { mutableStateOf(Tab.GO) }
-    var clipHint by remember { mutableStateOf<String?>(null) }
-    var showSaveLink by remember { mutableStateOf(sharedText != null) }
-    var saveLinkInitial by remember { mutableStateOf(sharedText) }
-    var recognizeState by remember { mutableStateOf<RecognizeUiState>(RecognizeUiState.Idle) }
-    // T2.4.8 会话勾选状态：补截图后按地点名恢复（F1-R11 勾选保持）
-    var sessionChecked by remember { mutableStateOf<Map<String, Boolean>>(emptyMap()) }
+private fun MainShell(session: DemoSession, sharedText: MutableState<String?>) {
+    val context = LocalContext.current
+    val app = context.applicationContext as ShiguangdaoApp
     val scope = rememberCoroutineScope()
-    val flow = remember { RecognizeFlow(MockRecognitionApi()) }
+    val stack = remember { mutableStateListOf<Route>() }
+    var tab by remember { mutableStateOf(Tab.GO) }
+    var home by remember { mutableStateOf<HomeView?>(null) }
+    var homeError by remember { mutableStateOf<String?>(null) }
+    var homeKey by remember { mutableIntStateOf(0) }
+    var switching by remember { mutableStateOf(false) }
+    var clipLink by remember { mutableStateOf(ClipLifecycleObserver.currentHint.get()) }
 
-    Scaffold(
-        bottomBar = {
-            NavigationBar {
-                Tab.entries.forEach { tab ->
-                    NavigationBarItem(
-                        selected = current == tab && !showSaveLink && recognizeState == RecognizeUiState.Idle,
-                        onClick = {
-                            current = tab
-                            showSaveLink = false
-                            recognizeState = RecognizeUiState.Idle
-                        },
-                        icon = {},
-                        label = { Text(tab.label) },
-                    )
-                }
+    fun push(r: Route) { stack.add(r) }
+    fun pop() { if (stack.isNotEmpty()) stack.removeAt(stack.lastIndex) }
+
+    // 回到底栏时重载首页（存档、删记忆后条数和卡片会变）
+    LaunchedEffect(homeKey, stack.isEmpty()) {
+        if (stack.isNotEmpty()) return@LaunchedEffect
+        try {
+            home = IslandApi.home()
+            homeError = null
+        } catch (e: Exception) {
+            if (home == null) homeError = errorText(e)
+        }
+    }
+
+    // 剪贴板：Android 10 起只有拿到焦点才读得到，所以窗口获得焦点时再读一次（同一条只提示一次）
+    val view = LocalView.current
+    DisposableEffect(view) {
+        val listener = ViewTreeObserver.OnWindowFocusChangeListener { hasFocus ->
+            if (hasFocus) {
+                app.clipboardObserver.onForeground()?.let { ClipLifecycleObserver.currentHint.set(it) }
+                clipLink = ClipLifecycleObserver.currentHint.get()
             }
-        },
-    ) { padding ->
-        Surface(modifier = Modifier.padding(padding)) {
-            when {
-                recognizeState != RecognizeUiState.Idle -> RecognizingScreen(
-                    state = recognizeState,
-                    onRetry = { /* 重跑由 SaveLinkScreen 重新发起 */ },
-                    onClose = { recognizeState = RecognizeUiState.Idle },
-                    onSave = { indexes, wish ->
-                        // mock 保存：N3 联调时换 POST /v1/recognitions/{id}/save（结构已定，shared RecognitionSave）
-                        recognizeState = RecognizeUiState.Saved(indexes.size, wish)
-                    },
-                    sessionChecked = sessionChecked,
-                    onCheckedChange = { sessionChecked = it },
-                    onSupplement = { imageCount ->
-                        // 补截图：partialOf 关联原任务（T2.4.8），结果并入同一列表
-                        val originId = (recognizeState as? RecognizeUiState.Done)?.recognitionId
-                        scope.launch {
-                            flow.run(
-                                kind = "screenshot",
-                                shortUrl = null,
-                                imageCount = imageCount,
-                                partialOf = originId,
-                            ) { state -> recognizeState = state }
+        }
+        view.viewTreeObserver.addOnWindowFocusChangeListener(listener)
+        onDispose { view.viewTreeObserver.removeOnWindowFocusChangeListener(listener) }
+    }
+
+    // 系统分享进来的文字 → 存链接
+    LaunchedEffect(sharedText.value) {
+        sharedText.value?.let {
+            push(Route.SaveLink(it))
+            sharedText.value = null
+        }
+    }
+
+    BackHandler(enabled = stack.isNotEmpty()) { pop() }
+    BackHandler(enabled = stack.isEmpty() && tab != Tab.GO) { tab = Tab.GO }
+
+    fun openSaveLink(text: String?) {
+        if (text != null && text == clipLink) {
+            ClipLifecycleObserver.currentHint.set(null)
+            clipLink = null
+        }
+        push(Route.SaveLink(text))
+    }
+
+    val top = stack.lastOrNull()
+    if (top == null) {
+        Scaffold(
+            containerColor = Island.Cream,
+            contentWindowInsets = WindowInsets(0),
+            bottomBar = {
+                NavigationBar(containerColor = Island.Cream, tonalElevation = 0.dp) {
+                    Tab.entries.forEach { t ->
+                        NavigationBarItem(
+                            selected = tab == t,
+                            onClick = { tab = t },
+                            icon = { Icon(t.icon, contentDescription = null) },
+                            label = { Text(t.label, style = MaterialTheme.typography.labelMedium) },
+                            colors = NavigationBarItemDefaults.colors(
+                                selectedIconColor = Island.Ink,
+                                selectedTextColor = Island.Ink,
+                                unselectedIconColor = Island.InkSoft,
+                                unselectedTextColor = Island.InkSoft,
+                                indicatorColor = Island.MountainLight,
+                            ),
+                        )
+                    }
+                }
+            },
+        ) { padding ->
+            val m = Modifier.padding(padding)
+            when (tab) {
+                Tab.GO -> HomeScreen(
+                    session = session,
+                    home = home,
+                    error = homeError,
+                    onRetry = { homeError = null; homeKey++ },
+                    clipLink = clipLink,
+                    onAsk = { text, send -> push(Route.Ask(AskHolder(text, autoSend = send, focusInput = !send))) },
+                    onOpenMemories = { push(Route.Memories) },
+                    onSaveLink = { openSaveLink(it) },
+                    onCard = { card ->
+                        when (card.kind) {
+                            "trip" -> card.tripId?.let { push(Route.Trip(TripHolder(it, null))) }
+                            "archive" -> card.tripId?.let { push(Route.Archive(it)) }
+                            else -> push(Route.Ask(AskHolder(card.ask ?: card.title, autoSend = true, focusInput = false)))
                         }
                     },
+                    modifier = m,
                 )
-                showSaveLink -> SaveLinkScreen(
-                    initialText = saveLinkInitial,
-                    onRecognize = { kind, link, count ->
-                        scope.launch {
-                            flow.run(
-                                kind = if (kind.name == "LINK") "link" else "screenshot",
-                                shortUrl = link,
-                                imageCount = count,
-                            ) { state -> recognizeState = state }
+                Tab.MAP -> MapScreen(m)
+                Tab.ME -> MeScreen(
+                    session = session,
+                    onOpenMemories = { push(Route.Memories) },
+                    onOpenTrips = { push(Route.Trips) },
+                    onSwitch = {
+                        if (!switching) {
+                            switching = true
+                            scope.launch {
+                                try {
+                                    // 登录成功后 session 换人，外层 key(userId) 让整个界面和数据重载
+                                    IslandApi.login(whoOf(session.partner.avatar))
+                                } catch (e: Exception) {
+                                    Toast.makeText(context, errorText(e), Toast.LENGTH_SHORT).show()
+                                    switching = false
+                                }
+                            }
                         }
                     },
+                    switching = switching,
+                    modifier = m,
                 )
-                current == Tab.GO -> HomeScreen(
-                    state = home.copy(clipHintLink = clipHint),
-                    onSaveLink = {
-                        saveLinkInitial = null
-                        showSaveLink = true
-                    },
+            }
+        }
+    } else {
+        when (top) {
+            is Route.Ask -> AskScreen(
+                holder = top.holder,
+                onBack = { pop() },
+                onOpenTrip = { push(Route.Trip(TripHolder(it.id, it))) },
+            )
+            is Route.Trip -> TripScreen(holder = top.holder, meAvatar = session.me.avatar, onBack = { pop() })
+            is Route.Archive -> ArchiveScreen(
+                tripId = top.tripId,
+                onBack = { pop() },
+                onOpenMemories = { push(Route.Memories) },
+            )
+            Route.Memories -> MemoryScreen(session = session, onBack = { pop() })
+            Route.Trips -> TripsListScreen(onBack = { pop() }, onOpenTrip = { push(Route.Trip(TripHolder(it, null))) })
+            is Route.SaveLink -> Box(Modifier.fillMaxSize().background(Island.Cream).statusBarsPadding()) {
+                SaveLinkFlow(
+                    initialText = top.initialText,
+                    onClose = { pop() },
+                    onSaved = { pop(); homeKey++ },
                 )
-                current == Tab.MAP -> Placeholder("地图（T2.6 实现）")
-                current == Tab.ME -> Placeholder("我的（T2.2.4 登录流后完善）")
             }
         }
     }
 }
 
-@Composable
-private fun Placeholder(text: String) {
-    Text(text)
-}

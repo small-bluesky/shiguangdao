@@ -1,183 +1,239 @@
 package com.shiguangdao.app.home
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import com.shiguangdao.app.R
+import com.shiguangdao.app.ui.Dot
+import com.shiguangdao.app.ui.IslandCard
+import com.shiguangdao.app.ui.IslandChip
+import com.shiguangdao.app.ui.PersonAvatar
+import com.shiguangdao.app.ui.PillButton
+import com.shiguangdao.app.ui.SectionTitle
+import com.shiguangdao.app.ui.theme.Island
+import com.shiguangdao.app.ui.theme.Pill
+import com.shiguangdao.shared.DemoSession
+import com.shiguangdao.shared.HomeCard
+import com.shiguangdao.shared.HomeView
+import java.time.LocalTime
+
+/** 按本地时间问候：5–11 早上好、11–14 中午好、14–18 下午好、其余晚上好 */
+fun greeting(now: LocalTime = LocalTime.now()): String = when (now.hour) {
+    in 5..10 -> "早上好"
+    in 11..13 -> "中午好"
+    in 14..17 -> "下午好"
+    else -> "晚上好"
+}
 
 /**
- * 出发页（T2.7.1 骨架，mock 数据）。
- * 结构与原型 v2.2 对齐：头部 → 问小岛 → 剪贴板提示条 → 仪表盘 → 出行轮播 → 小岛提醒。
- * 问小岛 M3 激活；轮播与提醒容器后续任务填充。
+ * 首页“出发”：只突出三件事——问小岛、存链接、提醒与灵感。
+ * home 为空时主卡位置显示加载或出错，顶部问候照常（名字来自登录会话）。
  */
 @Composable
 fun HomeScreen(
-    state: HomeUiState,
-    onSaveLink: () -> Unit,
+    session: DemoSession,
+    home: HomeView?,
+    error: String?,
+    onRetry: () -> Unit,
+    clipLink: String?,
+    onAsk: (text: String?, send: Boolean) -> Unit,
+    onOpenMemories: () -> Unit,
+    onSaveLink: (initialText: String?) -> Unit,
+    onCard: (HomeCard) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    Column(modifier = Modifier.padding(horizontal = 16.dp)) {
-        HomeHeader(spaceName = state.spaceName, onSaveLink = onSaveLink)
-        Spacer(Modifier.height(10.dp))
-        AskBar(onAsk = { /* M3 激活（T4.2.3） */ })
-        state.clipHintLink?.let { link ->
-            Spacer(Modifier.height(10.dp))
-            ClipHintBar(link = link, onDismiss = { /* 状态由 VM 持有，骨架期由调用方重渲染 */ })
+    val screenH = LocalConfiguration.current.screenHeightDp.dp
+    Column(
+        modifier
+            .fillMaxSize()
+            .background(Island.Cream)
+            .verticalScroll(rememberScrollState())
+            .statusBarsPadding()
+            .padding(horizontal = 20.dp),
+    ) {
+        Spacer(Modifier.height(12.dp))
+        Header(session)
+        Spacer(Modifier.height(18.dp))
+
+        when {
+            home != null -> AskCard(home, maxHeight = screenH * 0.45f, onAsk = onAsk, onOpenMemories = onOpenMemories)
+            error != null -> IslandCard(Modifier.fillMaxWidth()) {
+                Text(error, style = MaterialTheme.typography.bodyLarge)
+                Spacer(Modifier.height(12.dp))
+                PillButton("重试", onRetry, small = true)
+            }
+            else -> Box(Modifier.fillMaxWidth().height(screenH * 0.4f), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator(Modifier.size(28.dp), color = Island.MountainDeep, strokeWidth = 3.dp)
+            }
         }
-        Spacer(Modifier.height(10.dp))
-        DashboardCard(state.dashboard)
-        Spacer(Modifier.height(10.dp))
-        // 出行轮播容器（T2.7.3 填充：假期候选卡 + 已排行程卡）
-        PlaceholderCard(title = "🧳 出行卡片", body = "轮播（T2.7.3 实现）")
-        Spacer(Modifier.height(10.dp))
-        // 小岛提醒容器（M3 填充：四类提醒列表）
-        PlaceholderCard(title = "🔔 小岛提醒", body = "提醒列表（M3 实现）")
+        Spacer(Modifier.height(14.dp))
+        SaveLinkCard(clipLink, onSaveLink)
+
+        val cards = home?.cards.orEmpty().take(3)
+        if (cards.isNotEmpty()) {
+            Spacer(Modifier.height(20.dp))
+            SectionTitle("提醒与灵感")
+            Spacer(Modifier.height(6.dp))
+            cards.forEach { card ->
+                ReminderCard(card, onClick = { onCard(card) })
+                Spacer(Modifier.height(10.dp))
+            }
+        }
+        Spacer(Modifier.height(20.dp))
     }
 }
 
 @Composable
-private fun HomeHeader(spaceName: String, onSaveLink: () -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(top = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
+private fun Header(session: DemoSession) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Image(painterResource(R.drawable.island_logo), contentDescription = null, modifier = Modifier.size(44.dp))
+        Spacer(Modifier.width(10.dp))
+        Column(Modifier.weight(1f)) {
+            Text("Hi，${session.me.name}", style = MaterialTheme.typography.headlineSmall)
+            Text(greeting(), style = MaterialTheme.typography.bodyMedium, color = Island.InkSoft)
+        }
+        // 两个重叠头像：伴侣在后，自己在前
+        Box(Modifier.width(70.dp).height(44.dp)) {
+            PersonAvatar(session.partner.avatar, 40.dp, Modifier.align(Alignment.CenterEnd))
+            PersonAvatar(session.me.avatar, 44.dp, Modifier.align(Alignment.CenterStart), ring = true)
+        }
+    }
+}
+
+@Composable
+private fun AskCard(home: HomeView, maxHeight: Dp, onAsk: (String?, Boolean) -> Unit, onOpenMemories: () -> Unit) {
+    IslandCard(
+        Modifier.fillMaxWidth().heightIn(max = maxHeight),
+        shape = RoundedCornerShape(28.dp),
+        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 10.dp, bottom = 14.dp),
     ) {
-        Text(
-            "拾光岛",
-            fontSize = 24.sp,
-            fontWeight = FontWeight.Black,
-            color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.weight(1f),
+        Image(
+            painterResource(R.drawable.island_hero),
+            contentDescription = null,
+            contentScale = ContentScale.Fit,
+            modifier = Modifier.fillMaxWidth().weight(1f, fill = false).heightIn(max = 150.dp),
         )
-        Text(spaceName, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(end = 8.dp))
-        IconButton(onClick = onSaveLink) {
-            Icon(Icons.Filled.Add, contentDescription = "存链接")
-        }
-    }
-}
-
-/** 问小岛输入框（M3 激活；占位文案照 PRD） */
-@Composable
-private fun AskBar(onAsk: () -> Unit) {
-    OutlinedTextField(
-        value = "",
-        onValueChange = {},
-        modifier = Modifier.fillMaxWidth(),
-        placeholder = { Text("问小岛：元旦 3 天去哪？") },
-        shape = RoundedCornerShape(20.dp),
-        singleLine = true,
-        readOnly = true, // 骨架期只展示；T4.2.3 接对话页
-    )
-}
-
-/** 剪贴板提示条（T2.5.2 完善说明页；骨架期展示链接 + 关闭） */
-@Composable
-private fun ClipHintBar(link: String, onDismiss: () -> Unit) {
-    Surface(
-        shape = RoundedCornerShape(14.dp),
-        color = MaterialTheme.colorScheme.secondaryContainer,
-        modifier = Modifier.fillMaxWidth(),
-    ) {
+        Text("想去哪儿，跟小岛说说", style = MaterialTheme.typography.titleLarge)
+        Spacer(Modifier.height(10.dp))
+        // 胶囊输入框：点了进问小岛并弹键盘
         Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+            Modifier
+                .fillMaxWidth()
+                .clip(Pill)
+                .background(Island.CreamDeep)
+                .clickable { onAsk(null, false) }
+                .padding(start = 18.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text("剪贴板里有一条小红书链接", style = MaterialTheme.typography.labelMedium)
-            Text(link, style = MaterialTheme.typography.labelSmall, modifier = Modifier.weight(1f), maxLines = 1)
-            Text("识别", color = MaterialTheme.colorScheme.primary, modifier = Modifier.clickable { /* T2.3.3 */ })
-            Spacer(Modifier.size(8.dp))
-            Icon(Icons.Filled.Close, contentDescription = "关闭", modifier = Modifier
-                .size(16.dp)
-                .clickable { onDismiss() })
-        }
-    }
-}
-
-/** 仪表盘两行（F3-R7/R8） */
-@Composable
-private fun DashboardCard(d: HomeUiState.Dashboard) {
-    Surface(
-        shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.primaryContainer,
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Column(Modifier.padding(14.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text("你们存的", style = MaterialTheme.typography.labelMedium)
-                    Row(verticalAlignment = Alignment.Bottom) {
-                        Text("${d.totalSpots}", fontSize = 24.sp, fontWeight = FontWeight.Black)
-                        Text(" 个点", style = MaterialTheme.typography.labelMedium)
-                    }
-                    Text(
-                        "去过 ${d.visited} · 还没去 ${d.notVisited} · ${d.cityCount} 座城",
-                        style = MaterialTheme.typography.labelSmall,
-                    )
-                }
-                Ring(percent = d.visitedPercent, sizeDp = 46)
+            Text("元旦去哪儿、周末怎么过", style = MaterialTheme.typography.bodyLarge, color = Island.InkFaint, modifier = Modifier.weight(1f), maxLines = 1)
+            Box(Modifier.size(34.dp).clip(CircleShape).background(Island.MountainLight), contentAlignment = Alignment.Center) {
+                Icon(Icons.Outlined.Search, contentDescription = "问小岛", tint = Island.Ink, modifier = Modifier.size(18.dp))
             }
-            Spacer(Modifier.height(9.dp))
-            Text(
-                "还没去的：${d.topCities.joinToString(" · ")} · 去地图看 ›",
-                style = MaterialTheme.typography.labelMedium,
-            )
+        }
+        if (home.quickAsks.isNotEmpty()) {
+            Spacer(Modifier.height(10.dp))
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                home.quickAsks.take(3).forEach { q -> IslandChip(q, onClick = { onAsk(q, true) }) }
+            }
+        }
+        Spacer(Modifier.height(10.dp))
+        Row(
+            Modifier.clip(Pill).clickable(onClick = onOpenMemories).padding(vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text("小岛记得你们 ${home.memoryCount} 件事", style = MaterialTheme.typography.labelMedium, color = Island.InkSoft)
+            Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null, tint = Island.InkSoft, modifier = Modifier.size(18.dp))
         }
     }
 }
 
-/** 去过比例环形图 */
+/** 存链接：平时是入口；剪贴板里有小红书链接时换成“刚复制了一条小红书链接 + 存进来” */
 @Composable
-private fun Ring(percent: Int, sizeDp: Int) {
-    Box(
-        modifier = Modifier
-            .size(sizeDp.dp)
-            .clip(CircleShape)
-            .background(Color.White.copy(alpha = 0.35f)),
-        contentAlignment = Alignment.Center,
+private fun SaveLinkCard(clipLink: String?, onSaveLink: (String?) -> Unit) {
+    IslandCard(
+        Modifier.fillMaxWidth(),
+        onClick = { onSaveLink(clipLink) },
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
     ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("$percent%", fontWeight = FontWeight.Bold, fontSize = 11.sp)
-            Text("去过", fontSize = 8.sp)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(40.dp).clip(CircleShape).background(Island.CreamDeep), contentAlignment = Alignment.Center) {
+                Icon(Icons.Outlined.Add, contentDescription = null, tint = Island.Ink)
+            }
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                if (clipLink != null) {
+                    Text("刚复制了一条小红书链接", style = MaterialTheme.typography.titleMedium)
+                    Text(clipLink, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                } else {
+                    Text("存一个想去的地方", style = MaterialTheme.typography.titleMedium)
+                    Text("粘贴小红书链接，或选几张截图", style = MaterialTheme.typography.bodySmall)
+                }
+            }
+            if (clipLink != null) {
+                Spacer(Modifier.width(8.dp))
+                PillButton("存进来", onClick = { onSaveLink(clipLink) }, small = true)
+            } else {
+                Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null, tint = Island.Ink)
+            }
         }
     }
 }
 
 @Composable
-private fun PlaceholderCard(title: String, body: String) {
-    Surface(
-        shape = RoundedCornerShape(18.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant,
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(title, fontWeight = FontWeight.Bold)
-            Text(body, style = MaterialTheme.typography.bodySmall)
+private fun ReminderCard(card: HomeCard, onClick: () -> Unit) {
+    val dot = when (card.kind) {
+        "trip" -> Island.Sea
+        "archive" -> Island.Blush
+        else -> Island.Sun
+    }
+    IslandCard(Modifier.fillMaxWidth(), onClick = onClick, contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Dot(dot, 10.dp, Modifier.offset(y = 1.dp))
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(card.title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(card.body, style = MaterialTheme.typography.bodyMedium, color = Island.InkSoft, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            Spacer(Modifier.width(10.dp))
+            PillButton(card.actionLabel, onClick = onClick, small = true)
         }
     }
 }
