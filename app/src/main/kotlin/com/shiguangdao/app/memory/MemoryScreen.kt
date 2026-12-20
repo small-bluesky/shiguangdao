@@ -94,7 +94,7 @@ fun MemoryScreen(session: DemoSession, onBack: () -> Unit) {
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     actionError?.let { msg ->
-                        item(key = "error") { Text(msg, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error) }
+                        item(key = "error") { Text(msg, style = MaterialTheme.typography.bodyMedium, color = Island.Ink) }
                     }
                     groups.forEach { group ->
                         item(key = "h_${group.key}") { GroupHeader(group.title, group.avatars, group.items.size) }
