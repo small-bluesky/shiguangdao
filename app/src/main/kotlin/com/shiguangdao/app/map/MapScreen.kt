@@ -376,7 +376,7 @@ private fun SpotCard(spot: SpotPin, session: DemoSession, onClose: () -> Unit) {
         if (!spot.sourceTitle.isNullOrBlank()) {
             Spacer(Modifier.height(14.dp))
             Text("来自笔记", style = MaterialTheme.typography.bodySmall)
-            Text(spot.sourceTitle!!, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(spot.sourceTitle!!, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
         }
         if (!spot.wish.isNullOrBlank()) {
             Spacer(Modifier.height(12.dp))
