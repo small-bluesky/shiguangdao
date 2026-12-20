@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>拾光岛 · 原型 v2.1（MVP）</title>
+<title>拾光岛 · 原型 v2.2（MVP）</title>
 <style>
 :root{
   --ink:#1F2A2E;--sub:#5F6B70;--mute:#98A3A8;--line:#E7ECEA;--bg:#F4F6F5;
@@ -54,13 +54,13 @@ button{font-family:inherit;cursor:pointer}
 .empty{text-align:center;color:var(--mute);font-size:13px;padding:24px}
 
 /* 出发页 */
-.clip{margin:6px 16px 2px;background:#fff;border-radius:14px;padding:10px 10px 10px 12px;display:flex;align-items:center;gap:10px;border:1px solid #CFE7E6;box-shadow:0 4px 14px rgba(14,165,164,.10)}
+.clip{margin:10px 16px 0;background:#fff;border-radius:14px;padding:10px 10px 10px 12px;display:flex;align-items:center;gap:10px;border:1px solid #CFE7E6;box-shadow:0 4px 14px rgba(14,165,164,.10)}
 .clip-m{flex:1;min-width:0}
-.clip-m b{font-size:13px;display:block}
+.clip-m b{font-size:13.5px;display:block}
 .clip-m span{font-size:12px;color:var(--sub);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .trip{margin:10px 16px 4px;background:#fff;border-radius:18px;padding:16px;border:1px solid var(--line)}
 .tr-top{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--sub)}
-.tr-t{font-size:19px;font-weight:700;margin:6px 0 4px}
+.tr-t{font-size:17px;font-weight:700;margin:6px 0 4px}
 .tr-s{font-size:13px;color:var(--sub);margin-bottom:6px;line-height:1.5}
 .tr-c{display:flex;align-items:center;padding:11px 0;border-top:1px solid var(--line);font-size:14px;cursor:pointer}
 .tr-c b{width:84px;flex:none;white-space:nowrap}
@@ -320,28 +320,28 @@ body{background:#E3E9E7}
 .qr button{border:1.5px solid #CFE7E6;color:var(--teal);font-weight:700}
 .coin-b{background:var(--grad)}
 .pill{background:#E6F7F6;color:var(--teal)}
-.sec-t{font-size:16px;font-weight:800;color:var(--ink);padding:22px 20px 2px;display:flex;align-items:center;gap:6px}
+.sec-t{font-size:15px;font-weight:800;color:var(--ink);padding:20px 20px 2px;display:flex;align-items:center;gap:6px}
 .sec-t em{font-style:normal;font-size:11px;background:var(--grad-coral);color:#fff;border-radius:9px;padding:1px 7px}
 .tabbar button.on{color:var(--teal);font-weight:800}
 .tabbar .ti{font-size:23px;line-height:1}
 .tabbar button:not(.on) .ti{opacity:.7;filter:saturate(.6)}
 /* 问小岛 */
-.ask{margin:6px 16px 4px;background:#fff;border-radius:20px;box-shadow:var(--shadow);display:flex;align-items:center;gap:8px;padding:7px 7px 7px 8px}
+.ask{margin:10px 16px 0;background:#fff;border-radius:20px;box-shadow:var(--shadow);display:flex;align-items:center;gap:8px;padding:7px 7px 7px 8px}
 .ask .ai-av{width:32px;height:32px;font-size:13px}
 .ask input{flex:1;border:0;outline:none;font-size:14px;font-family:inherit;background:none;min-width:0;color:var(--ink)}
 .ask button{border:0;background:var(--grad);color:#fff;border-radius:14px;width:40px;height:40px;font-size:16px;flex:none}
 .ask-act{display:block;margin-top:9px}
 /* 仪表盘 */
-.dash{margin:10px 16px 4px;border-radius:24px;background:var(--grad);color:#fff;padding:18px 16px 14px;box-shadow:0 10px 26px rgba(14,165,164,.25)}
+.dash{margin:10px 16px 0;border-radius:20px;background:var(--grad);color:#fff;padding:12px 14px 11px;box-shadow:0 10px 26px rgba(14,165,164,.25);cursor:pointer}
 .d-top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 4px}
-.d-l{font-size:12.5px;opacity:.9}
-.d-n{font-size:15px;font-weight:700;margin:2px 0}
-.d-n b{font-size:34px;font-weight:800;margin-right:4px;letter-spacing:.5px}
+.d-l{font-size:12px;opacity:.9}
+.d-n{font-size:13px;font-weight:700;margin:2px 0}
+.d-n b{font-size:24px;font-weight:800;margin-right:4px;letter-spacing:.5px}
 .d-s{font-size:12.5px;opacity:.95}
-.ring{position:relative;width:68px;height:68px;flex:none}
-.ring svg{width:68px;height:68px;transform:rotate(-90deg)}
-.ring b{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:16px;line-height:1.15}
-.ring b span{font-size:10px;font-weight:600;opacity:.9}
+.ring{position:relative;width:46px;height:46px;flex:none}
+.ring svg{width:46px;height:46px;transform:rotate(-90deg)}
+.ring b{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;line-height:1.15}
+.ring b span{font-size:8px;font-weight:600;opacity:.9}
 .d-panel{background:rgba(255,255,255,.96);color:var(--ink);border-radius:16px;padding:10px 12px 6px;margin-top:14px}
 .d-ph{display:flex;justify-content:space-between;align-items:center;font-size:11.5px;color:var(--sub);font-weight:600;margin-bottom:4px}
 .d-lg{display:flex;gap:8px}
@@ -353,14 +353,20 @@ body{background:#E3E9E7}
 .bar .trk i:last-child{border-right:0}
 .bar span{width:18px;text-align:right;font-weight:700;color:var(--sub)}
 .d-more{font-size:12px;color:var(--teal);font-weight:700;text-align:right;padding:4px 0 2px;cursor:pointer}
+.d-sum{font-size:12.5px;opacity:.95;margin-top:9px;padding-top:9px;border-top:1px solid rgba(255,255,255,.28);display:flex;justify-content:space-between;align-items:center}
+/* 出行轮播卡片 */
+.carousel{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;margin:10px 16px 0;padding-bottom:6px}
+.carousel::-webkit-scrollbar{display:none}
+.car-card{flex:none;width:78%;scroll-snap-align:start}
+.car-card.trip{margin:0}
 /* 提醒（含收藏激活） */
 .feed{margin:10px 16px;background:#fff;border-radius:20px;box-shadow:var(--shadow);padding:13px 14px 12px 17px;position:relative;overflow:hidden}
 .feed:before{content:'';position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--ac)}
 .feed-h{display:flex;align-items:center;gap:8px}
 .feed-tag{font-size:12px;font-weight:700;color:var(--sub);flex:1;display:flex;align-items:center;gap:8px;min-width:0}
 .sticker{display:inline-block;font-size:11px;font-weight:800;padding:3px 8px;border-radius:8px;transform:rotate(-2deg);white-space:nowrap;color:var(--ac);background:color-mix(in srgb,var(--ac) 12%,#fff)}
-.feed h3{font-size:15.5px;line-height:1.5;margin:8px 0 3px}
-.feed p{font-size:12.5px;color:var(--sub);line-height:1.65}
+.feed h3{font-size:15px;line-height:1.5;margin:8px 0 3px}
+.feed p{font-size:13px;color:var(--sub);line-height:1.65}
 .feed-f{display:flex;justify-content:flex-end;align-items:center;margin-top:8px}
 /* 我的 */
 .me-head{display:flex;align-items:center;gap:16px;padding:14px 20px 16px}
@@ -434,7 +440,7 @@ const CEMO={qd:'🌊',heb:'❄️',jl:'🌲',ljs:'🏔️',sz:'🏯',jdz:'🏺',
 const HERO={qd:'linear-gradient(160deg,#A9D3E8,#F2D6C2)',heb:'linear-gradient(160deg,#CFE0F2,#F4F7FA)',jdz:'linear-gradient(160deg,#E6D4BF,#C8DAD3)',sz:'linear-gradient(160deg,#CBDCCF,#EEE6D6)',dl:'linear-gradient(160deg,#9FCBE6,#E8F1D8)',jl:'linear-gradient(160deg,#DCE7F1,#FFFFFF)',ljs:'linear-gradient(160deg,#D9E1EA,#F5F1E8)'};
 
 let SP=[
-  {id:'pcy',c:'qd',n:'劈柴院',sn:'劈柴院',own:'me',x:76,y:272,kind:'吃',how:'老字号小吃街，适合午饭。人多时从江宁路口进。',when:'全年 · 中午',src:{t:'中山路吃一天不踩雷',a:'胶东胃',d:'2026-06'}},
+  {id:'pcy',c:'qd',n:'劈柴院',sn:'劈柴院',own:'me',x:76,y:272,kind:'美食',dish:'豆腐脑、锅贴、石花菜凉粉',how:'老字号小吃街，适合午饭。人多时从江宁路口进。',when:'全年 · 中午',src:{t:'中山路吃一天不踩雷',a:'胶东胃',d:'2026-06'}},
   {id:'jt',c:'qd',n:'圣弥厄尔大教堂',sn:'天主教堂',own:'me',x:102,y:244,lb:'l',kind:'机位',how:'站在浙江路对面的台阶上，竖拍能装下两座塔。',when:'全年 · 下午顺光',src:{t:'青岛老城 citywalk 机位合集',a:'小鹿拍拍',d:'2025-09'}},
   {id:'dxl',c:'qd',n:'大学路 红墙转角',sn:'大学路',own:'ta',x:142,y:272,kind:'机位',how:'鱼山路路口，人站墙角，镜头放低往上拍。',when:'全年 · 8 点前人少',fresh:true,src:{t:'大学路红墙怎么拍人少',a:'阿洋的胶片',d:'2026-10'}},
   {id:'xhs',c:'qd',n:'信号山 红瓦俯瞰',sn:'信号山',own:'ta',x:170,y:240,kind:'机位',how:'旋转观景楼顶层，朝西南拍老城红瓦。',when:'全年 · 日落前 30 分钟',src:{t:'青岛看日落的 5 个地方',a:'海边住着',d:'2026-08'}},
@@ -463,7 +469,7 @@ let SP=[
   {id:'jd',c:'ljs',n:'金顶 雪景',sn:'金顶',own:'both',x:200,y:230,kind:'机位',how:'在马鬃岭方向回拍金顶，雪后放晴最好。',when:'雪后 1–2 天',season:true,src:{t:'老君山雪景，下雪后几天去',a:'中原走走',d:'2026-12'}},
   {id:'slhp',c:'ljs',n:'十里画屏',sn:'十里画屏',own:'me',x:248,y:290,kind:'步道',how:'栈道往回拍山脊。',when:'全年',src:{t:'老君山路线',a:'中原走走',d:'2025-10'}}
 ];
-const HEB_SRC={t:'哈尔滨+吉林｜雾凇季 8 个出片机位',a:'冰城小周',d:'2026-12'};
+const HEB_SRC={t:'哈尔滨+吉林｜雾凇季吃喝玩乐 10 站',a:'冰城小周',d:'2026-12'};
 const HEB_NEW=[
   {id:'bx',c:'heb',n:'冰雪大世界',sn:'冰雪大世界',a:'松北区',x:250,y:156,kind:'机位',how:'主塔正面，16:30 亮灯后拍。',when:'12 月底–2 月 · 傍晚',season:true},
   {id:'sfy',c:'heb',dup:'ta'},
@@ -471,10 +477,12 @@ const HEB_NEW=[
   {id:'ldw',c:'heb',n:'老道外 中华巴洛克',sn:'老道外',a:'道外区',x:282,y:262,kind:'街区',how:'靖宇街一带，拍灰黄色老楼立面。',when:'全年 · 下午'},
   {id:'fh',c:'heb',n:'防洪纪念塔',sn:'防洪塔',a:'道里区',x:118,y:214,kind:'机位',how:'江边广场，塔和江面冰雪同框。',when:'冬季'},
   {id:'shj',c:'heb',n:'松花江 冰面',sn:'江面',a:'',x:196,y:190,kind:'玩',how:'冰面上的雪圈、冰滑梯。',when:'12 月底–2 月',season:true,pending:true,cands:['松花江冰雪嘉年华 · 道里区江面','斯大林公园段江面 · 道里区']},
+  {id:'mdel',c:'heb',n:'马迭尔冷饮厅',sn:'马迭尔',a:'道里区中央大街',x:146,y:252,kind:'美食',dish:'马迭尔冰棍、俄式酸奶',how:'中央大街中段，冰棍现打。',when:'全年'},
+  {id:'lcb',c:'heb',n:'老昌春饼',sn:'老昌春饼',a:'道里区',x:214,y:288,kind:'美食',dish:'春饼、熏肉、酸辣汤',how:'饭点排队，翻台快。',when:'全年 · 饭点'},
   {id:'bs',c:'jl',dup:'ta'},
   {id:'wsd',c:'jl',dup:'both'}
 ];
-const CLIP='哈尔滨+吉林｜雾凇季 8 个出片机位 冰雪大世界、圣索菲亚、雾凇岛… http://xhslink.com/a/Xh9kQ2 复制后打开【小红书】查看笔记！';
+const CLIP='哈尔滨+吉林｜雾凇季吃喝玩乐 10 站 冰雪大世界、老昌春饼、雾凇岛… http://xhslink.com/a/Xh9kQ2 复制后打开【小红书】查看笔记！';
 
 let MEM=[
   {id:1,who:'两人',text:'早上 9 点后出门',src:'苏州存档 · 11/10'},
@@ -499,6 +507,7 @@ const S={
   ask:{msgs:[]},
   keepBottom:null
 };
+
 
 /* ---------- 工具 ---------- */
 const getSpot=id=>SP.find(p=>p.id===id);
@@ -543,9 +552,9 @@ const PAGES={};
 /* 出发 */
 PAGES.home=()=>{
   let h=`<div class="tabpg" data-k="home"><div class="hd"><div class="brand">拾光岛</div><div class="hd-r"><div class="pair">${S.solo?'<span class="av me">耿</span>':'<span class="av me">耿</span><span class="av ta">淮</span>'}</div><button class="addbtn" onclick="openSave()">＋ 存链接</button></div></div>`;
+  h+=dash();
   h+=`<div class="ask"><div class="ai-av">岛</div><input id="askIn" placeholder="问小岛：元旦 3 天去哪？" onkeydown="if(event.key==='Enter')askSend()"><button onclick="askSend()">➤</button></div>`;
   if(S.clip&&S.clipOn&&!S.savedHeb)h+=`<div class="clip"><div class="clip-m"><b>剪贴板里有一条小红书链接</b><span>${HEB_SRC.t}</span></div><button class="btn-s dark" onclick="openSave(true)">识别</button><button class="x" onclick="S.clip=false;render()">×</button></div>`;
-  h+=dash();
   h+=nextTrip();
   const rs=reminders().filter(r=>!S.dismissed[r.k]);
   h+=`<div class="sec-t">🔔 小岛提醒${rs.length?` <em>${rs.length}</em>`:''}</div>`;
@@ -555,27 +564,28 @@ PAGES.home=()=>{
 };
 function dash(){
   const all=SP.length,vis=SP.filter(p=>p.visited).length,cities=new Set(SP.map(p=>p.c)).size;
-  const cs={};SP.filter(p=>!p.visited).forEach(p=>{const o=cs[p.c]||(cs[p.c]={both:0,me:0,ta:0,n:0});o[p.own]++;o.n++;});
-  const rows=Object.entries(cs).sort((a,b)=>b[1].n-a[1].n),mx=rows[0][1].n,R=27,L=2*Math.PI*R;
-  const bars=rows.slice(0,4).map(([c,o])=>`<div class="bar" onclick="goCity('${c}')"><b>${CITIES[c].n}</b><div class="trk">${(S.solo?['me']:['both','me','ta']).filter(k=>o[k]).map(k=>`<i style="width:${o[k]/mx*100}%;background:${C[k]}"></i>`).join('')}</div><span>${o.n}</span></div>`).join('');
-  const more=rows.length>4?`<div class="d-more" onclick="switchTab('map')">还有 ${rows.length-4} 座城，去地图看 ›</div>`:'';
-  return `<div class="dash"><div class="d-top"><div><div class="d-l">你们存的</div><div class="d-n"><b>${all}</b>个点</div><div class="d-s">去过 ${vis} · 还没去 ${all-vis} · ${cities} 座城</div></div><div class="ring"><svg viewBox="0 0 68 68"><circle cx="34" cy="34" r="${R}" fill="none" stroke="rgba(255,255,255,.3)" stroke-width="7"/><circle cx="34" cy="34" r="${R}" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-dasharray="${(vis/all*L).toFixed(1)} ${L.toFixed(1)}"/></svg><b>${Math.round(vis/all*100)}%<span>去过</span></b></div></div>
-  <div class="d-panel"><div class="d-ph"><span>还没去的，按城市</span>${S.solo?`<span class="d-lg"><span><i style="background:${C.me}"></i>我</span></span>`:`<span class="d-lg"><span><i style="background:${C.both}"></i>都想去</span><span><i style="background:${C.me}"></i>我</span><span><i style="background:${C.ta}"></i>余淮</span></span>`}</div>${bars}${more}</div></div>`;
+  const cs={};SP.filter(p=>!p.visited).forEach(p=>{const o=cs[p.c]||(cs[p.c]={n:0});o.n++;});
+  const rows=Object.entries(cs).sort((a,b)=>b[1].n-a[1].n),R=27,L=2*Math.PI*R;
+  const top=rows.slice(0,3).map(([c,o])=>`${CITIES[c].n} ${o.n}`).join(' · ');
+  return `<div class="dash" onclick="switchTab('map')"><div class="d-top"><div><div class="d-l">你们存的</div><div class="d-n"><b>${all}</b>个点</div><div class="d-s">去过 ${vis} · 还没去 ${all-vis} · ${cities} 座城</div></div><div class="ring"><svg viewBox="0 0 68 68"><circle cx="34" cy="34" r="${R}" fill="none" stroke="rgba(255,255,255,.3)" stroke-width="7"/><circle cx="34" cy="34" r="${R}" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-dasharray="${(vis/all*L).toFixed(1)} ${L.toFixed(1)}"/></svg><b>${Math.round(vis/all*100)}%<span>去过</span></b></div></div>
+  <div class="d-sum"><span>还没去的：${top}${rows.length>3?` 等 ${rows.length} 座城`:''}</span><span>去地图看 ›</span></div></div>`;
 }
 function nextTrip(){
-  const NP=nextPlan();let h='';
+  const cards=[];
+  const NP=nextPlan();
   if(NP){
     const P=NP,c=CITIES[P.city];
     const route=P.days.map((d,i)=>d.items.length?`D${i+1} ${getSpot(d.items[0].id).sn} → ${getSpot(d.items[d.items.length-1].id).sn}`:`D${i+1} 赶路`).join('　');
-    h+=`<div class="trip" onclick="goPlan('${P.city}')" style="cursor:pointer"><div class="tr-top"><span>🧳 下一次出行</span><span class="pill">${stText(P)}</span></div><div class="tr-t">${c.n} · ${DATES[P.dateKey].short} · ${P.days.length} 天</div><div class="tr-s">${route}</div>${covHtml(P)}</div>`;
+    cards.push(`<div class="trip car-card" onclick="goPlan('${P.city}')" style="cursor:pointer"><div class="tr-top"><span>🧳 下一次出行</span><span class="pill">${stText(P)}</span></div><div class="tr-t">${c.n} · ${DATES[P.dateKey].short} · ${P.days.length} 天</div><div class="tr-s">${route}</div>${covHtml(P)}</div>`);
   }
-  if(S.plans.some(p=>p.dateKey==='yd'))return h;
-  const q=SP.filter(p=>p.c==='qd'&&!p.visited),qb=q.filter(p=>p.own==='both').length;
-  const hb=SP.filter(p=>p.c==='heb'),hs=hb.filter(p=>p.season).length;
-  return h+`<div class="trip"><div class="tr-top"><span>📅 下一个假期</span><span>还有 13 天</span></div><div class="tr-t">元旦 1/1（周五）– 1/3，放 3 天</div><div class="tr-s">还没排行程。收藏里适合这 3 天的：</div>
-  <div class="tr-c" onclick="goCity('qd','yd')"><b>🌊 青岛</b><span>${q.length} 个点 · 都想去 ${qb} · 飞 1.5h</span><i>›</i></div>
-  <div class="tr-c" onclick="goCity('heb','yd')"><b>❄️ 哈尔滨</b><span>${hb.length} 个点 · 当季 ${hs} · 飞 3h</span><i>›</i></div>
-  <button class="btn ${h?'ghost':'dark'} full" onclick="goHoliday()">在地图上比较、排行程</button></div>`;
+  if(!S.plans.some(p=>p.dateKey==='yd')){
+    const q=SP.filter(p=>p.c==='qd'&&!p.visited),qb=q.filter(p=>p.own==='both').length;
+    const hb=SP.filter(p=>p.c==='heb'),hs=hb.filter(p=>p.season).length;
+    cards.push(`<div class="trip car-card"><div class="tr-top"><span>📅 元旦候选</span><span>还有 13 天</span></div><div class="tr-t">🌊 青岛</div><div class="tr-s">1/1（周五）–1/3 放 3 天。还没去 ${q.length} 个点，你们都想去 ${qb}，飞 1.5h</div><button class="btn-s dark" style="margin-top:8px" onclick="goCity('qd','yd')">在地图上看青岛</button></div>`);
+    cards.push(`<div class="trip car-card"><div class="tr-top"><span>📅 元旦候选</span><span>还有 13 天</span></div><div class="tr-t">❄️ 哈尔滨</div><div class="tr-s">还没去 ${hb.length} 个点，冰雪正当季 ${hs} 个，飞 3h</div><button class="btn-s dark" style="margin-top:8px" onclick="goCity('heb','yd')">在地图上看哈尔滨</button></div>`);
+  }
+  if(!cards.length)return '';
+  return `<div class="carousel">${cards.join('')}</div>`;
 }
 function reminders(){
   const r=[],NP=nextPlan(),LP=planFor('ljs');
@@ -585,15 +595,14 @@ function reminders(){
   if(!S.solo&&f.fresh&&f.own==='ta'){const QP=planFor('qd'),fp=QP?planPos('dxl',QP):null;
     r.push({k:'ta',e:'📌',tag:'余淮新存',st:'昨天',ac:C.ta,title:'余淮存了「大学路 红墙转角」',body:fp?`已经排在青岛行程 D${fp.d+1} ${QP.days[fp.d].items[fp.j].t}。`:'离你存的「圣弥厄尔大教堂」步行 8 分钟，可以排进同一个下午。',btn:'我也想去',act:"wantToo('dxl')"});}
   if(!S.jdzArchived)r.push({k:'arch',e:'📝',tag:'存档',st:'答完送旅行币',ac:C.me,title:'景德镇 2 天结束 5 天了，还没存档',body:'小岛问 4 个问题，1 分钟。下次排行程会参考你们的回答。',btn:'去存档',act:'startArchive()'});
-  const lz=SP.filter(p=>p.saved&&!p.visited).sort((a,b)=>monthsOld(b.saved)-monthsOld(a.saved))[0];
-  if(lz){const QP=planFor(lz.c),inP=QP&&planPos(lz.id,QP);
-    if(!inP)r.push({k:'lz'+lz.id,e:'⏳',tag:'躺最久',st:'冬天才拍得到',ac:'#D97706',title:`「${lz.n}」存了 ${durText(monthsOld(lz.saved))}，还没去`,body:QP?`${CITIES[lz.c].n}行程里还没排它。冬天树叶落了，才拍得到整栋楼。`:`冬天树叶落了，才拍得到整栋楼。元旦去${CITIES[lz.c].n}的话可以排上。`,btn:QP?'看行程':`看${CITIES[lz.c].n}`,act:QP?`goPlan('${lz.c}')`:`goCity('${lz.c}','yd')`});}
   const pend=SP.filter(p=>p.pending);
-  if(pend.length===1)r.push({k:'pend1'+pend[0].id,e:'📍',tag:'待确认',st:`同名 ${pend[0].cands.length} 处`,ac:'#B45309',title:`「${pend[0].n}」有 ${pend[0].cands.length} 个同名位置`,body:`选一个，地图和导航才准。来自笔记「${pend[0].src.t}」。`,btn:'选位置',act:`openConfirm('${pend[0].id}')`});
-  else if(pend.length>1)r.push({k:'pend'+pend.length,e:'📍',tag:'待确认',st:`${pend.length} 个点`,ac:'#B45309',title:`${pend.length} 个点的位置没确认`,body:pend.map(p=>`「${p.n}」`).join('、')+'。选好位置，地图和导航才准。',btn:'逐个选',act:`openConfirm('${pend[0].id}')`});
-  if(NP){
-    const old=NP.days.flatMap(d=>d.items).map(i=>getSpot(i.id)).filter(p=>monthsOld(p.src.d)>=12);
-    if(old.length)r.push({k:'old',e:'🗓️',tag:'笔记时效',st:'超过 1 年',ac:'#7C8A90',title:`${CITIES[NP.city].n}行程里 ${old.length} 篇笔记发布超过 1 年`,body:old.map(p=>`「${p.sn}」${ymText(p.src.d)}`).join('、')+'。出发前看一眼原文最新评论，确认还能拍。',btn:old.length>1?'逐个看':'看这条',act:`openSpot('${old[0].id}')`});
+  const old=NP?NP.days.flatMap(d=>d.items).map(i=>getSpot(i.id)).filter(p=>monthsOld(p.src.d)>=12):[];
+  if(pend.length||old.length){
+    const bits=[];
+    if(pend.length===1)bits.push(`「${pend[0].n}」有 ${pend[0].cands.length} 个同名位置，选一个地图和导航才准`);
+    else if(pend.length>1)bits.push(`${pend.length} 个点的位置待确认`);
+    if(old.length)bits.push(`${CITIES[NP.city].n}行程里 ${old.length} 篇笔记发布超过 1 年（${old.map(p=>`「${p.sn}」`).join('')}），出发前看一眼最新评论`);
+    r.push({k:'chk',e:'📍',tag:'出发前核对',st:`共 ${pend.length+old.length} 件`,ac:'#B45309',title:`有 ${pend.length+old.length} 件事，出发前核对`,body:bits.join('；')+'。',btn:'逐个看',act:pend.length?`openConfirm('${pend[0].id}')`:`openSpot('${old[0].id}')`});
   }
   return r;
 }
@@ -732,7 +741,7 @@ function sheetCountry(){
 }
 function spotRow(p){
   const t=[];if(p.season)t.push('<i class="tg tg-sea">当季</i>');if(p.pending)t.push('<i class="tg tg-pend">待确认</i>');if(p.visited)t.push('<i class="tg tg-vis">去过</i>');
-  return `<div class="srow" onclick="openSpot('${p.id}')"><i class="dot" style="background:${p.visited?'#A7B1B5':C[p.own]}"></i><div class="srow-m"><div class="srow-n">${p.n}${p.own==='both'?' <span class="hrt">♥</span>':''}</div><div class="srow-s">${p.kind} · ${p.when}</div></div>${t.join('')}</div>`;
+  return `<div class="srow" onclick="openSpot('${p.id}')"><i class="dot" style="background:${p.visited?'#A7B1B5':C[p.own]}"></i><div class="srow-m"><div class="srow-n">${p.n}${p.own==='both'?' <span class="hrt">♥</span>':''}</div><div class="srow-s">${p.kind} · ${p.dish||p.when}</div></div>${t.join('')}</div>`;
 }
 function sheetCity(cid){
   const c=CITIES[cid],list=SP.filter(p=>p.c===cid&&match(p,S.map.filter));
@@ -888,7 +897,7 @@ PAGES.spot=a=>{
     <div class="hero" style="background:${HERO[p.c]}"><div class="hero-ref" onclick="toast('打开小红书原笔记')">参考图在原笔记 ›</div></div>
     <div class="sp-main"><h1>${p.n}</h1><div class="sp-sub">${c.n} · ${p.kind}${p.addr?' · '+p.addr:''}${p.season?'<i class="tg tg-sea">当季</i>':''}</div><div class="own-row">${own}</div></div>
     ${p.pending?`<div class="card warn-card"><b>位置待确认</b><p>高德在${c.n}找到 ${p.cands.length} 个同名地点，选一个导航才准。</p><button class="btn-s dark" onclick="openConfirm('${p.id}')">选位置</button></div>`:''}
-    <div class="card"><div class="card-t">怎么拍<span class="ai-t">AI 摘要</span></div><p>${p.how}</p><button class="lnk" onclick="toast('拖动图钉到你们要站的位置。只有你们俩看得到')">位置不准？拖动图钉</button></div>
+    ${p.dish?`<div class="card"><div class="card-t">推荐吃什么<span class="ai-t">AI 摘要</span></div><p>${p.dish}</p></div>`:`<div class="card"><div class="card-t">怎么拍<span class="ai-t">AI 摘要</span></div><p>${p.how}</p><button class="lnk" onclick="toast('拖动图钉到你们要站的位置。只有你们俩看得到')">位置不准？拖动图钉</button></div>`}
     <div class="card"><div class="card-t">什么时候去</div><p>${p.when}</p></div>
     <div class="card"><div class="card-t">来源</div><p class="src-t">「${p.src.t}」</p><p class="src-a">@${p.src.a} · ${ymText(p.src.d)}发布</p>${old?`<div class="pi-warn">发布超过 1 年，去之前看一眼原文最新评论</div>`:''}<button class="lnk" onclick="toast('打开小红书原笔记')" style="margin-top:6px">打开原文 ›</button></div>
     ${!p.visited?`<div style="text-align:center;padding:4px 0 16px"><button class="lnk" style="color:var(--sub)" onclick="markVisited('${p.id}')">标记去过</button></div>`:''}
@@ -921,29 +930,31 @@ function parse(){
   const ta=$('clipta');if(ta&&!ta.value.trim()){toast('先粘贴链接或分享文字');return;}
   S.clip=false;runParse(false);
 }
-/* 复制出来的文字只有标题和短链：先认标题里的地点，其余靠截图补 */
-const TITLE_IDS=['bx','sfy','ldw'];
+/* 读全图文：服务端按链接读笔记页面，解析正文和图片；读不到时降级截图 */
 function fullItem(x){return x.dup?{...x,c:x.c||'heb',n:getSpot(x.id).n,a:getSpot(x.id).addr||'',on:x.dup==='ta'}:{...x,on:true};}
 function runParse(shots){
   const prev=shots?S.sv.items:null;
-  S.sv={step:'parsing',prog:0,shots};render();
+  const wish=S.sv.wish||'';
+  S.sv={step:'parsing',prog:0,shots,wish};render();
   [1,2,3].forEach(i=>setTimeout(()=>{S.sv.prog=i;render();},i*550));
   setTimeout(()=>{
     const items=shots?HEB_NEW.map(x=>{const p=prev.find(i=>i.id===x.id);return p?{...fullItem(x),on:p.on}:fullItem(x);})
-      :HEB_NEW.filter(x=>TITLE_IDS.includes(x.id)).map(x=>({...fullItem(x),how:''}));
-    S.sv={step:'result',items,more:!shots};render();
+      :HEB_NEW.map(fullItem);
+    S.sv={step:'result',items,wish,more:false};render();
   },1900);
 }
 function addShots(){runParse(true);}
 function togItem(i){const it=S.sv.items[i];it.on=!it.on;render();}
 function saveItems(){
   const on=S.sv.items.filter(i=>i.on&&!i.dup);
-  const res={n:on.length,neu:0,neuBy:{},both:[],dupMe:S.sv.items.filter(i=>i.dup==='me').map(i=>i.n),dupBoth:S.sv.items.filter(i=>i.dup==='both').map(i=>i.n),pend:[]};
+  const wish=(S.sv.wish||'').trim();
+  const res={n:on.length,neu:0,neuBy:{},both:[],dupMe:S.sv.items.filter(i=>i.dup==='me').map(i=>i.n),dupBoth:S.sv.items.filter(i=>i.dup==='both').map(i=>i.n),pend:[],wish};
   on.forEach(it=>{
     if(it.dup==='ta'){getSpot(it.id).own='both';res.both.push(it.n);return;}
-    SP.push({id:it.id,c:it.c||'heb',n:it.n,sn:it.sn,own:'me',x:it.x,y:it.y,kind:it.kind,how:it.how||'笔记标题里提到，拍法看原文',when:it.when,season:it.season,pending:it.pending,cands:it.cands,addr:it.pending?'':it.a,src:HEB_SRC});
+    SP.push({id:it.id,c:it.c||'heb',n:it.n,sn:it.sn,own:'me',x:it.x,y:it.y,kind:it.kind,dish:it.dish,how:it.how||'笔记里提到，拍法看原文',when:it.when,season:it.season,pending:it.pending,cands:it.cands,addr:it.pending?'':it.a,src:HEB_SRC});
     res.neu++;const cc=CITIES[it.c||'heb'].n;res.neuBy[cc]=(res.neuBy[cc]||0)+1;if(it.pending)res.pend.push(it.n);
   });
+  if(wish)MEM.push({id:++memId,who:'我',text:wish,src:'存链接时说的 · 12/19',isNew:true});
   S.savedHeb=true;S.sv={step:'done',res};render();
 }
 PAGES.save=()=>{
@@ -954,18 +965,20 @@ PAGES.save=()=>{
     <button class="btn dark full" onclick="parse()">识别地点</button>
     <div class="howto"><div class="ht-t">从小红书存</div><ol><li>笔记右上角「分享」→「复制链接」</li><li>回到拾光岛，出发页顶部会提示识别</li></ol><div class="ht-t">图集里的地点</div><ol><li>截图保存，选「截图识别」，一次最多 9 张</li></ol></div></div>`;
   }else if(v.step==='parsing'){
-    const L=v.shots?['读取 3 张截图里的文字','找出图里的地点和拍法','在高德匹配哈尔滨、吉林的位置']:['读出分享文字里的标题','找出标题里提到的地点','在高德匹配哈尔滨、吉林的位置'];
+    const L=v.shots?['读取 3 张截图里的文字','找出图里的地点、拍法和特色菜','在高德匹配哈尔滨、吉林的位置']:['读这篇笔记的正文和图片','提取地点、拍法和特色菜','在高德匹配哈尔滨、吉林的位置'];
     b=`<div class="pad"><div class="parse">${L.map((t,i)=>`<div class="pr ${i<v.prog?'ok':(i===v.prog?'on':'')}"><i>${i<v.prog?'✓':''}</i>${t}</div>`).join('')}</div></div>`;
   }else if(v.step==='result'){
     const n=v.items.filter(i=>i.on&&i.dup!=='me').length;
     b=`<div class="pad"><div class="note-card"><div class="nc-t">「${HEB_SRC.t}」</div><div class="nc-a"><span>${v.more?'小红书笔记':`@${HEB_SRC.a} · 2026 年 12 月发布`}</span><button class="lnk" onclick="toast('打开小红书原笔记')">原文 ›</button></div></div>
-    ${v.more?`<div class="clip" style="margin:12px 0 0"><div class="clip-m"><b>标题写了 8 个，认出 ${v.items.length} 个</b><span style="white-space:normal">复制的链接里只有标题。其余地点和拍法在笔记图片里，截图就能补上</span></div><button class="btn-s dark" onclick="addShots()">选截图</button></div>`:''}
+    ${v.more?`<div class="clip" style="margin:12px 0 0"><div class="clip-m"><b>标题写了 8 个，认出 ${v.items.length} 个</b><span style="white-space:normal">其余地点在笔记图片里。想补全，回存链接页选「截图识别」就行</span></div></div>`:''}
+    <div class="rs-t">为啥想去？跟小岛说一句 <b>不写也行</b></div>
+    <input id="wishIn" value="${esc(S.sv.wish||'')}" oninput="S.sv.wish=this.value" style="width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:13.5px;font-family:inherit;outline:none;background:#fff;color:var(--ink)" placeholder="比如：这家苹果糖下次去青岛要吃">
     ${[...new Set(v.items.map(i=>i.c||'heb'))].map(cc=>{const g=v.items.filter(i=>(i.c||'heb')===cc);return `<div class="rs-t">识别到 ${g.length} 个地点 · <b>${CITIES[cc].n}</b></div>${g.map(it=>saveRow(it,v.items.indexOf(it))).join('')}`;}).join('')}
     <button class="lnk add" onclick="toast('输入地名，在笔记里提到的城市范围搜')">＋ 漏了地点？手动搜一个</button></div>`;
     foot=`<div class="sv-foot"><div class="sv-as">存为 <b style="color:${C.me}">我想去</b>，余淮在地图上能看到</div><button class="btn dark full" onclick="saveItems()" ${n?'':'disabled style="opacity:.4"'}>存 ${n} 个</button></div>`;
   }else{
     const r=v.res;
-    b=`<div class="pad done"><div class="ok-c">✓</div><h2>存了 ${r.n} 个点</h2><ul class="done-l">${r.neu?`<li>新加 ${r.neu} 个点（${Object.entries(r.neuBy).map(([k,v])=>`${k} ${v}`).join(' · ')}）</li>`:''}${r.both.map(n=>`<li>「${n}」余淮也存过，现在是你们都想去 ♥</li>`).join('')}${r.dupMe.map(n=>`<li>「${n}」你存过，没有重复存</li>`).join('')}${r.dupBoth.map(n=>`<li>「${n}」你们都存过，跳过</li>`).join('')}${r.pend.map(n=>`<li>「${n}」位置待确认，地图上是虚线图钉</li>`).join('')}</ul>
+    b=`<div class="pad done"><div class="ok-c">✓</div><h2>存了 ${r.n} 个点</h2><ul class="done-l">${r.neu?`<li>新加 ${r.neu} 个点（${Object.entries(r.neuBy).map(([k,v])=>`${k} ${v}`).join(' · ')}）</li>`:''}${r.both.map(n=>`<li>「${n}」余淮也存过，现在是你们都想去 ♥</li>`).join('')}${r.dupMe.map(n=>`<li>「${n}」你存过，没有重复存</li>`).join('')}${r.dupBoth.map(n=>`<li>「${n}」你们都存过，跳过</li>`).join('')}${r.pend.map(n=>`<li>「${n}」位置待确认，地图上是虚线图钉</li>`).join('')}${r.wish?`<li>记下了你说的：「${esc(r.wish)}」，下次推荐会参考</li>`:''}</ul>
     <button class="btn dark full" onclick="goCity('heb')">在地图上看</button><button class="btn ghost full" onclick="back()">回去</button></div>`;
   }
   const html=`<div class="pg"><div class="pg-h"><button class="back" onclick="back()">←</button><div class="pg-ht"><b>存链接</b></div></div><div class="pg-b" data-k="save">${b}</div>${foot}</div>`;
@@ -974,7 +987,7 @@ PAGES.save=()=>{
 function saveRow(it,i){
   const dis=!!it.dup,on=it.on&&!dis;
   const tag=it.dup==='me'?'<i class="tg tg-vis">你存过</i>':it.dup==='ta'?'<i class="tg tg-both">余淮存过</i>':it.dup==='both'?'<i class="tg tg-vis">你们存过</i>':it.pending?'<i class="tg tg-pend">待确认</i>':'<i class="tg tg-new">新</i>';
-  const sub=it.dup==='me'?'跳过，不重复存':it.dup==='ta'?'存了就变成你们都想去 ♥':it.dup==='both'?'你们都存过，跳过':it.pending?`找到 ${it.cands.length} 个同名位置 <button class="lnk" onclick="event.stopPropagation();openConfirm('${it.id}',true)">选一个 ›</button>`:`${it.a} · ${it.how||'标题里提到，拍法在笔记图里'}`;
+  const sub=it.dup==='me'?'跳过，不重复存':it.dup==='ta'?'存了就变成你们都想去 ♥':it.dup==='both'?'你们都存过，跳过':it.pending?`找到 ${it.cands.length} 个同名位置 <button class="lnk" onclick="event.stopPropagation();openConfirm('${it.id}',true)">选一个 ›</button>`:`${it.a} · ${it.dish?'推荐：'+it.dish:(it.how||'笔记里提到')}`;
   return `<div class="sv-row ${dis?'dis':''}" onclick="${dis?'':`togItem(${i})`}"><i class="cb ${on?'on':''}">${on?'✓':''}</i><div class="sv-m"><div class="sv-n">${it.n}</div><div class="sv-s">${sub}</div></div>${tag}</div>`;
 }
 
@@ -1135,12 +1148,12 @@ function modalHtml(){
 /* 说明栏 */
 const NOTES={
   home:['出发页',[
-    '从上到下：问小岛的输入框、收藏仪表盘、下一次出行、小岛提醒。',
-    '小岛是你们俩共用的出行助手。假期去哪、排周末、存档、问它记得什么，都可以在顶部输入框里说，它把你们带到地图、行程或存档对话。',
-    '仪表盘：存了多少个点、去过多少（环形图）；还没去的点按城市排，条里三段颜色是都想去、我、余淮各几个。点城市进地图。',
-    '“下一次出行”卡：排了行程，显示日期最近的一份和两人各自想去的点排进了几个；最近的假期还没排，下面再放一张假期卡，给两个候选城市。',
-    '提醒和收藏激活合成一个列表。每条四样：类型、时间贴纸、事实、一个按钮。类型：天气、对方新存、存档、躺最久、待确认、笔记时效。',
-    '触发条件：假期提前 14 天；行程结束次日提醒存档，最多 2 次；对方新存的点和你的点同城、步行 15 分钟内；收藏点所在地的天气预报（雪、雾凇）；收藏超过 12 个月没去且正当季；识别结果待确认；行程里的笔记发布超过 12 个月。',
+    '从上到下：收藏仪表盘（压成两行）、问小岛、剪贴板提示、出行卡片（左右滑动）、小岛提醒。',
+    '小岛是你们俩共用的出行助手。假期去哪、排周末、存档、问它记得什么，都可以在输入框里说，它把你们带到地图、行程或存档对话。',
+    '仪表盘：一行统计（存了多少个点、去过比例环形图），一行还没去的城市摘要，点一下进地图看全部。',
+    '出行卡片左右滑动：已排的行程一张（示例预置了老君山周末行程），元旦候选城市青岛、哈尔滨各一张。',
+    '提醒和收藏激活合成一个列表。每条四样：类型、时间贴纸、事实、一个按钮。类型：天气、对方新存、存档、出发前核对。',
+    '触发条件：假期提前 14 天；行程结束次日提醒存档，最多 2 次；对方新存的点和你的点同城、步行 15 分钟内；天气绑已排行程（出发前核对一次预报）和当季收藏点；位置待确认和笔记发布超 1 年合并成“出发前核对”一条。',
     '推送每天最多 1 条，同一条一周内不重复；“附近有收藏”不推送。'
   ]],
   ask:['问小岛',[
@@ -1166,13 +1179,16 @@ const NOTES={
     '排一次、改一次各扣一次旅行币，单价待定。随口提的要求，小岛会问要不要记住。',
     '两人共用一个空间，行程排好余淮打开 App 就能看到，不做站内发送和确认。要商量就在微信里说，“发到微信”生成一张行程长图。',
     '同城可以有多份不同日期的行程，各自独立，重排不覆盖，在“我的 › 行程”里都能找到。',
+    '美食店按饭点插入行程：午饭 11:30–13:00、晚饭 17:30–19:00，和前后景点顺路兼顾（示例：青岛 D1 12:00 劈柴院午饭）。',
     '原型只给“青岛 · 2 天”写了逐站数据。其他城市按就近顺序生成：第 1 天从到达时间开始排（老君山第 1 天只赶路），时间取整到 10 分钟。'
   ]],
   save:['存链接',[
     '小红书里“分享 → 复制链接”，App 回到前台时读一次剪贴板，只认小红书链接，出发页顶部出提示。OPPO、vivo、小米、荣耀的剪贴板标准允许前台识别链接；在 App 里手动粘贴走系统粘贴控件，不用读权限。Android 12 起系统会弹“已读取剪贴板”；“我的”里能关掉这项。',
-    '复制出来的文字只有标题和短链，没有正文。小红书没有按链接读任意笔记的开放接口，拾光岛也不去抓。所以先认标题里的地点，标题写的数目对不上时，提示用户截图补。',
-    '解析：标题文字或截图 → 大模型读图、抽地名和拍法 → 高德 POI 搜索限定城市（city_limit）→ 匹配度低的标“待确认”，让用户在候选里选。截图直接送大模型读，不另接 OCR 接口：一张约 0.007 元，通用 OCR 接口首档每次 0.08 元。',
-    '不批量抓正文，不存原图原文。只存地名、坐标、拍法摘要、原文链接、作者、发布时间。大众点评诉百度、小红书诉爬虫都判了赔偿。',
+    '服务端按链接读这篇笔记的页面，解析正文文字和图片，大模型提取地点、拍法和特色菜；用户存一篇、解析一篇，不做批量。读不到时（笔记被删、风控拦截）降级提示截图；视频笔记 v1 只读标题和封面，视频解析放 v1.1。',
+    '存的时候可以留一句「为什么想去、什么时候想去」（可不填），比如「这家苹果糖下次去青岛要吃」。留言记进小岛的记忆，推荐和排程时参考。',
+    '解析：笔记正文和图片 → 大模型提取地名、拍法、特色菜 → 高德 POI 搜索限定城市（city_limit）→ 匹配度低的标“待确认”，让用户在候选里选。截图直接送大模型读，不另接 OCR 接口：一张约 0.007 元，通用 OCR 接口首档每次 0.08 元。',
+    '不存原文原图，只存提取后的结构化信息：地名、类型、坐标、拍法、特色菜、原文链接、作者、发布时间。单篇解析、用户主动触发，上线前法务评估一次。',
+    '美食店和景区是并列的独立地名；美食店存店名、坐标、类型（美食）和推荐特色菜（示例：马迭尔冷饮厅、老昌春饼），做攻略对比用。',
     '一篇笔记识别出多座城时（示例是哈尔滨+吉林），结果按城市分段，各存各的城。',
     '去重：你存过的跳过；余淮存过的，存了就变成都想去。',
     '识别免费，不扣旅行币。'
@@ -1227,6 +1243,9 @@ function renderNotes(key){
   const n=NOTES[key];if(!n)return;
   $('notes').innerHTML=`<div class="jump">${JUMPS.map(j=>`<button onclick="${j[1]}">${j[0]}</button>`).join('')}</div><h3>${n[0]}</h3><ul>${n[1].map(x=>`<li>${x}</li>`).join('')}</ul>`;
 }
+
+/* 预置一份已排好的老君山周末行程：演示“下一次出行”卡片和天气核对提醒 */
+(function(){const P=genPlan('ljs','wk',2);P.pace='正常';S.plans.push(P);})();
 
 render();
 </script>
