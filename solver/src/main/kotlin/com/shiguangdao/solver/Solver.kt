@@ -47,6 +47,10 @@ data class SolveResult(
     val stops: List<TripStop>,
     val skipped: List<Pair<Long, SkipReason>>,
     val elapsedMs: Long,
+    /** 校验修复过程中发生的移出记录（技术文档 6.3；评测计错与日志用） */
+    val violations: List<RuleViolation> = emptyList(),
+    /** R6 缺陷：都想去的点能排下却没排进（算法缺陷，评测计错；solver 无 IO，由 server/eval 记日志） */
+    val r6Defects: List<Long> = emptyList(),
 )
 
 /** 排程器接口（T3.1.2 由 ILS 实现：插入 → 扰动 → 停机，限时 2 秒；改程暖启动限时 1 秒） */

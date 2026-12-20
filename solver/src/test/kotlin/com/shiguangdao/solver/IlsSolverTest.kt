@@ -5,6 +5,7 @@ import com.shiguangdao.shared.Pace
 import com.shiguangdao.shared.Spot
 import com.shiguangdao.shared.SpotKind
 import com.shiguangdao.shared.SkipReason
+import com.shiguangdao.shared.Sunset
 import com.shiguangdao.shared.WantOwner
 import java.time.LocalDate
 import kotlin.test.Test
@@ -33,8 +34,19 @@ class IlsSolverTest {
         } else {
             BestTime(months.orEmpty(), daypart, null)
         },
+        poiLng = 126.5,
+        poiLat = 45.8,
         createdAt = "2026-12-20",
     )
+
+    /** 手工构造解（T3.1.4 坏解注入用） */
+    private fun manualSolution(inst: ToptwInstance, vararg seqByDay: List<Int>): IlsSolver.Solution {
+        val routes = inst.days.mapIndexed { i, d ->
+            IlsSolver.RRoute(i, d, (seqByDay.getOrNull(i) ?: emptyList<Int>()).toMutableList())
+        }
+        routes.forEach { it.recompute(inst) }
+        return IlsSolver.Solution(routes)
+    }
 
     private fun fullMatrix(
         ids: List<Long>,
@@ -322,5 +334,112 @@ class IlsSolverTest {
         )
         assertEquals(3, result.stops.size)
         assertTrue(result.stops.map { it.spotId }.all { it <= 4L })
+    }
+
+    // ---- 规则校验与修复（T3.1.4，技术文档 6.3）----
+
+    @Test
+    fun `R1违反被移出标SUNSET`() {
+        // 哈尔滨冬至：A（玩，开放从日落前 80 分钟起）把日落点 B 顶到晚于「日落前 30 分钟」到达
+        val sunset = Sunset.sunsetMinutes(45.8, 126.5, startDate)!!
+        val req = request(
+            CandidateSpot(
+                spot(1, SpotKind.PLAY), WantOwner.BOTH,
+                openWindows = mapOf(1 to listOf(OpenWindow(sunset - 80, sunset + 200))),
+            ),
+            CandidateSpot(spot(2, SpotKind.PHOTO_SPOT, daypart = "日落"), WantOwner.BOTH),
+            travel = fullMatrix(listOf(1L, 2L), minutes = 10, walkMeters = 1000),
+        )
+        val inst = ToptwBuilder.build(req)
+        val sol = manualSolution(inst, listOf(0, 1))
+        val outcome = solver.validateAndRepair(sol, inst, req)
+        assertEquals(listOf(RuleViolation(1, 2L, SkipReason.SUNSET, 1)), outcome.violations)
+        // B 被移出（黑名单不再回插），A 保留
+        assertEquals(listOf(0), outcome.solution.routes[0].seq)
+        assertTrue(outcome.r6Defects.isEmpty(), "被规则移出的点不算 R6 缺陷")
+    }
+
+    @Test
+    fun `R3超步移出当天得分最低点`() {
+        // 4 站步数 3×7000+4×300=22200 > 15000 → 移出得分最低（ME=10）
+        val ids = listOf(1L, 2L, 3L, 4L)
+        val req = request(
+            CandidateSpot(spot(1, SpotKind.PLAY), WantOwner.ME),
+            CandidateSpot(spot(2, SpotKind.PLAY), WantOwner.BOTH),
+            CandidateSpot(spot(3, SpotKind.PLAY), WantOwner.BOTH),
+            CandidateSpot(spot(4, SpotKind.PLAY), WantOwner.BOTH),
+            travel = fullMatrix(ids, walkMeters = 5000),
+            stepCapOverride = 15000,
+        )
+        val inst = ToptwBuilder.build(req)
+        val sol = manualSolution(inst, listOf(0, 1, 2, 3))
+        val outcome = solver.validateAndRepair(sol, inst, req)
+        assertEquals(listOf(RuleViolation(3, 1L, SkipReason.STEPS, 1)), outcome.violations)
+        // 移出 ME 后 3 站 BOTH：2×7000+3×300=14900 ≤ 15000 全过
+        assertEquals(listOf(1, 2, 3), outcome.solution.routes[0].seq)
+    }
+
+    @Test
+    fun `R4超时移出得分最低点并重插不超余量`() {
+        // 9 站结束 1160 > 1101（预算 660×85%+540）→ 移出第一个（同分取先排进的）
+        val ids = (1L..9L).toList()
+        val req = request(
+            *ids.map { CandidateSpot(spot(it, SpotKind.PLAY), WantOwner.BOTH) }.toTypedArray(),
+            travel = fullMatrix(ids, minutes = 10, walkMeters = 1000),
+        )
+        val inst = ToptwBuilder.build(req)
+        val sol = manualSolution(inst, listOf(0, 1, 2, 3, 4, 5, 6, 7, 8))
+        val outcome = solver.validateAndRepair(sol, inst, req)
+        assertEquals(listOf(RuleViolation(4, 1L, SkipReason.TIME, 1)), outcome.violations)
+        assertEquals(8, outcome.solution.routes[0].seq.size)
+        assertTrue(outcome.solution.routes[0].endLeave <= 1101, "修复后结束时间须 ≤ 预算×余量")
+    }
+
+    @Test
+    fun `R6复核能排下却没排进的都想去点记缺陷`() {
+        // 手工只排 A：B 可行却没排 → R6 缺陷（不修复，只报告）
+        val ids = listOf(1L, 2L)
+        val req = request(
+            CandidateSpot(spot(1, SpotKind.PLAY), WantOwner.BOTH),
+            CandidateSpot(spot(2, SpotKind.PLAY), WantOwner.BOTH),
+            travel = fullMatrix(ids),
+        )
+        val inst = ToptwBuilder.build(req)
+        val sol = manualSolution(inst, listOf(0))
+        val outcome = solver.validateAndRepair(sol, inst, req)
+        assertTrue(outcome.violations.isEmpty())
+        assertEquals(listOf(2L), outcome.r6Defects)
+    }
+
+    @Test
+    fun `solve输出通过全量规则扫描`() {
+        // 含日落点的混合请求：solve 结果按 R1/R3/R4 独立扫描（评测视角），三类错误 0 次
+        val ids = listOf(1L, 2L, 3L, 4L)
+        val result = solver.solve(
+            request(
+                CandidateSpot(spot(1, SpotKind.PHOTO_SPOT, daypart = "日落"), WantOwner.BOTH),
+                CandidateSpot(spot(2, SpotKind.PLAY), WantOwner.BOTH),
+                CandidateSpot(spot(3, SpotKind.SCENIC), WantOwner.BOTH),
+                CandidateSpot(spot(4, SpotKind.FOOD), WantOwner.BOTH),
+                travel = fullMatrix(ids),
+            ),
+        )
+        val sunset = Sunset.sunsetMinutes(45.8, 126.5, startDate)!!
+        // R1：日落点停留覆盖日落前 30 分钟
+        for (stop in result.stops.filter { it.spotId == 1L }) {
+            assertTrue(
+                RuleChecker.r1SunsetCovered(minutesOf(stop.arrive), minutesOf(stop.leave), sunset),
+                "日落点 ${stop.arrive}-${stop.leave} 须覆盖 $sunset-30",
+            )
+        }
+        // R3/R4：按天聚合
+        for ((_, dayStops) in result.stops.groupBy { it.day }) {
+            assertTrue(dayStops.sumOf { it.stepsEst } <= 18000, "当天步数不超上限")
+            assertTrue(
+                dayStops.maxOf { minutesOf(it.leave) } <= 1101,
+                "当天结束 ≤ 预算×85%（1101）",
+            )
+        }
+        assertTrue(result.r6Defects.isEmpty(), "R6 缺陷应为 0：${result.r6Defects}")
     }
 }

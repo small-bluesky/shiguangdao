@@ -27,7 +27,7 @@ class IlsSolver : TripSolver {
     // ---- 内部解表示 ----
 
     /** 一条路线 + 时刻表缓存（Wait/MaxShift 增量检查的依据；每次变更后 recompute） */
-    private class RRoute(
+    internal class RRoute(
         val dayIdx: Int,
         val day: ToptwDay,
         val seq: MutableList<Int>,
@@ -87,7 +87,7 @@ class IlsSolver : TripSolver {
         }
     }
 
-    private class Solution(val routes: List<RRoute>) {
+    internal class Solution(val routes: List<RRoute>) {
         val scheduled: MutableSet<Int> = routes.flatMapTo(mutableSetOf()) { it.seq }
     }
 
@@ -124,8 +124,12 @@ class IlsSolver : TripSolver {
         }
         // 公平（技术文档 6.2 第 4 条）：拿到最好解后做单人想去的点互换
         best = fairSwap(best, inst)
+        // 规则校验（技术文档 6.3）：逐站再查一遍，违反移出，对空档重插直到全过
+        val outcome = validateAndRepair(best, inst, request)
+        best = outcome.solution
         val elapsedMs = (System.nanoTime() - t0) / 1_000_000
-        return toResult(best, inst, request, elapsedMs)
+        val result = toResult(best, inst, request, elapsedMs, outcome.violations)
+        return result.copy(violations = outcome.violations, r6Defects = outcome.r6Defects)
     }
 
     /** 初始解：空路线；改程时用旧解暖启动（不可行的站逐个丢弃） */
@@ -160,12 +164,17 @@ class IlsSolver : TripSolver {
         return Solution(routes)
     }
 
-    /** 贪心插入：每轮取「得分² ÷ 增加时间」最大的可行插入，直到无可插入或到限时 */
-    private fun greedyInsert(sol: Solution, inst: ToptwInstance, deadline: Long) {
+    /** 贪心插入：每轮取「得分² ÷ 增加时间」最大的可行插入，直到无可插入或到限时；excluded 为修复移出黑名单 */
+    private fun greedyInsert(
+        sol: Solution,
+        inst: ToptwInstance,
+        deadline: Long,
+        excluded: Set<Int> = emptySet(),
+    ) {
         while (System.nanoTime() < deadline) {
             var bestMove: Move? = null
             for (u in inst.nodes.indices) {
-                if (u in sol.scheduled) continue
+                if (u in sol.scheduled || u in excluded) continue
                 for (r in sol.routes.indices) {
                     val route = sol.routes[r]
                     if (inst.nodes[u].windows[route.day.day].isNullOrEmpty()) continue
@@ -304,6 +313,109 @@ class IlsSolver : TripSolver {
         return Solution(routes)
     }
 
+    // ---- 规则校验与修复（T3.1.4，技术文档 6.3）----
+
+    internal class RepairOutcome(
+        val solution: Solution,
+        val violations: List<RuleViolation>,
+        val r6Defects: List<Long>,
+    )
+
+    companion object {
+        /** 修复轮数上界（防御：正常 1–3 轮全过） */
+        private const val MAX_REPAIR_ROUNDS = 10
+
+        /** 修复阶段重插预算（毫秒） */
+        private const val REINSERT_BUDGET_MS = 1000L
+    }
+
+    /**
+     * 逐站再查一遍（R1/R2 站级，R3/R4 天级移出当天得分最低点），违反移出、对空档重插，直到全过；
+     * 移出黑名单防止「移出→重插→再移出」振荡。R6 复核：都想去的点在完整解上仍插得进却没排进
+     * = 算法缺陷（不修复，只报告，评测计错；solver 无 IO，由 server/eval 记日志）。
+     */
+    internal fun validateAndRepair(
+        sol: Solution,
+        inst: ToptwInstance,
+        request: SolveRequest,
+    ): RepairOutcome {
+        val openBySpot = request.candidates.associate { it.spot.id to it.openWindows }
+        val removed = mutableSetOf<Int>()
+        val violations = mutableListOf<RuleViolation>()
+        var round = 0
+        while (round++ < MAX_REPAIR_ROUNDS) {
+            val toRemove = mutableSetOf<Int>()
+            // 站级 R1/R2
+            for (r in sol.routes.indices) {
+                val route = sol.routes[r]
+                for (i in route.seq.indices) {
+                    val node = inst.nodes[route.seq[i]]
+                    if (node.isSunset && route.day.sunsetMinutes != null &&
+                        !RuleChecker.r1SunsetCovered(route.arrive[i], route.leave[i], route.day.sunsetMinutes)
+                    ) {
+                        if (toRemove.add(route.seq[i])) {
+                            violations += RuleViolation(1, node.spotId, SkipReason.SUNSET, route.day.day)
+                        }
+                    }
+                    val dayOpens = openBySpot[node.spotId]?.get(route.day.day)
+                    if (!RuleChecker.r2WithinOpen(route.arrive[i], route.leave[i], dayOpens)) {
+                        if (toRemove.add(route.seq[i])) {
+                            violations += RuleViolation(2, node.spotId, SkipReason.CLOSED, route.day.day)
+                        }
+                    }
+                }
+            }
+            // 天级 R3/R4：移出当天得分最低的点（R4 未指明对象，取与 R3 一致的策略）
+            for (r in sol.routes.indices) {
+                val route = sol.routes[r]
+                val steps = (route.totalWalkMeters * SolverConfig.STEPS_PER_METER).roundToInt() +
+                    route.fixedSteps
+                if (!RuleChecker.r3StepsWithin(steps, route.day.stepCap)) {
+                    lowestScoreIdx(route, inst)?.let { idx ->
+                        if (toRemove.add(idx)) {
+                            violations += RuleViolation(3, inst.nodes[idx].spotId, SkipReason.STEPS, route.day.day)
+                        }
+                    }
+                    continue
+                }
+                if (!RuleChecker.r4EndWithin(route.endLeave, inst.endCaps[r])) {
+                    lowestScoreIdx(route, inst)?.let { idx ->
+                        if (toRemove.add(idx)) {
+                            violations += RuleViolation(4, inst.nodes[idx].spotId, SkipReason.TIME, route.day.day)
+                        }
+                    }
+                }
+            }
+            if (toRemove.isEmpty()) break
+            for (route in sol.routes) {
+                if (route.seq.removeAll(toRemove)) route.recompute(inst)
+            }
+            sol.scheduled.removeAll(toRemove)
+            removed += toRemove
+            // 对剩下的空档再跑一次插入（黑名单不回插）
+            greedyInsert(
+                sol, inst,
+                System.nanoTime() + REINSERT_BUDGET_MS * 1_000_000,
+                excluded = removed,
+            )
+        }
+        // R6 复核（黑名单点是被规则移出的，不算缺陷）
+        val r6 = mutableListOf<Long>()
+        for (u in inst.nodes.indices) {
+            if (u in sol.scheduled || u in removed || inst.nodes[u].want != WantOwner.BOTH) continue
+            val canFit = sol.routes.indices.any { r ->
+                val route = sol.routes[r]
+                (0..route.seq.size).any { pos -> tryInsert(sol, inst, r, pos, u) != null }
+            }
+            if (canFit) r6 += inst.nodes[u].spotId
+        }
+        return RepairOutcome(sol, violations, r6)
+    }
+
+    /** 当天得分最低的点（同分取先排进的，确定性） */
+    private fun lowestScoreIdx(route: RRoute, inst: ToptwInstance): Int? =
+        route.seq.minByOrNull { inst.nodes[it].score }
+
     /** 在未排点里找指定归属的点，取「得分²÷增加时间」最优的可行插入执行；成功与否 */
     private fun insertBestUnscheduled(sol: Solution, inst: ToptwInstance, want: WantOwner): Boolean {
         var bestMove: Move? = null
@@ -332,6 +444,7 @@ class IlsSolver : TripSolver {
         inst: ToptwInstance,
         request: SolveRequest,
         elapsedMs: Long,
+        violations: List<RuleViolation>,
     ): SolveResult {
         val stops = mutableListOf<TripStop>()
         for (r in sol.routes) {
@@ -357,10 +470,18 @@ class IlsSolver : TripSolver {
         }
         val scheduledIds = sol.routes.flatMap { it.seq }.mapTo(mutableSetOf()) { inst.nodes[it].spotId }
         val skipped = mutableListOf<Pair<Long, SkipReason>>()
-        // R5 排前过滤 → SEASON；插不进 → TIME（SUNSET/CLOSED/STEPS/FAR 的细分在 T3.1.4/T3.1.5）
+        // R5 排前过滤 → SEASON；被规则移出的按 violations 原因码（SUNSET/CLOSED/STEPS/TIME）；其余插不进 → TIME
         skipped += inst.seasonFiltered.map { it to SkipReason.SEASON }
-        skipped += inst.nodes.filter { it.spotId !in scheduledIds }.map { it.spotId to SkipReason.TIME }
-        return SolveResult(stops, skipped, elapsedMs)
+        val reasonBySpot: Map<Long, SkipReason> = violations.associate { it.spotId to it.reason }
+        skipped += inst.nodes
+            .filter { it.spotId !in scheduledIds }
+            .map { it.spotId to (reasonBySpot[it.spotId] ?: SkipReason.TIME) }
+        return SolveResult(
+            stops = stops,
+            skipped = skipped,
+            elapsedMs = elapsedMs,
+            violations = violations,
+        )
     }
 
     private fun fmt(minutes: Int): String = "%02d:%02d".format(minutes / 60, minutes % 60)

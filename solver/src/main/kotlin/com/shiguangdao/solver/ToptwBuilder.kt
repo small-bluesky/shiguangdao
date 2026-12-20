@@ -33,6 +33,8 @@ data class ToptwNode(
     /** 每站固定步数（街区 2000、景区 4000、其余 300） */
     val fixedSteps: Int,
     val isFood: Boolean,
+    /** 最佳时段=「日落」的点（R1 校验用） */
+    val isSunset: Boolean,
     /** day(1..D) → 到达时间窗列表（已 ∩ 开放 ∩ 最佳时段 ∩ 预算，取整到粒度；空列表 = 该天不可去） */
     val windows: Map<Int, List<IntRange>>,
 )
@@ -240,6 +242,7 @@ object ToptwBuilder {
             stayMinutes = stay,
             fixedSteps = SolverConfig.STOP_STEPS[spot.kind] ?: SolverConfig.STOP_STEPS_DEFAULT,
             isFood = isFood,
+            isSunset = isSunset,
             windows = windows,
         )
     }
