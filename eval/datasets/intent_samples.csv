@@ -1,0 +1,8 @@
+# 意图测试集标注（T1.3.2，F0-R2 / F3-A1）：60 句真实说法，八类意图每类 6–10 句，含口语和错别字
+# 字段：id,utterance,expected_intent,expected_city,expected_target(去处)
+# intent 八类：holiday_where|weekend_where|trip_status|archive|memory|modify_trip|link|other
+# 过关线（12.2）：带到正确去处的不少于 90%；拿不准的走 other，不乱跳
+# 下方 2 条为示例，人工标注后逐行追加替换
+id,utterance,expected_intent,expected_city,expected_target
+1,元旦三天去哪玩比较好,holiday_where,,map
+2,这周末哪里能看到雪啊,weekend_where,,plan_setup

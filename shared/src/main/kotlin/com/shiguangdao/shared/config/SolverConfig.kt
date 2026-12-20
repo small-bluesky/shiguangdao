@@ -54,6 +54,16 @@ object SolverConfig {
     const val SUNSET_LEAD_MINUTES = 40   // 停留时段须覆盖日落前 40 分钟起
     const val SUNSET_COVER_MINUTES = 30   // R1：覆盖日落前 30 分钟
 
+    // ---- 时段分钟区间（识别 best_time.daypart 与排程共用；「日落」不在此表，
+    //      由日落公式按坐标日期动态算——coordination.md D1 裁决，初值来自小C solver）----
+    val DAYPART_WINDOWS: Map<String, IntRange> = mapOf(
+        "日出" to 360..540,    // 06:00–09:00
+        "上午" to 480..720,    // 08:00–12:00
+        "下午" to 720..1020,   // 12:00–17:00
+        "傍晚" to 1020..1200,  // 17:00–20:00
+        "夜景" to 1140..1380,  // 19:00–23:00
+    )
+
     // ---- 时间粒度 ----
     const val TIME_GRANULARITY_MINUTES = 10
 
