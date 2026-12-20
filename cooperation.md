@@ -11,11 +11,11 @@
 | 小B | `server/`（服务端全部） | `app/`、`solver/` 的源码 |
 | 小C | `solver/` + `eval/`；solver 完成后接 `app/` 行程页（仅 `plan/trip` 路由包） | `server/` 源码；`app/` 中小A 的路由包（`go/save/me`） |
 
-**一个模块只有一个人写。** 需要别人模块的改动时：提需求到群里，不自己动手。
+**一个模块只有一个人写。** 需要别人模块的改动时：提需求到 coordination.md，不自己动手。
 
 ## 1. 硬规则（违反即回滚）
 
-1. **`shared/` 冻结**：`Domain.kt`、`extract.schema.json`、`shared/rules/`、`shared/config/` 是三方公共契约。任何人不得直接修改；确需变更：群里提案 → 三方确认 → 由小A 统一改 → 通知各方拉取后再继续。
+1. **`shared/` 冻结**：`Domain.kt`、`extract.schema.json`、`shared/rules/`、`shared/config/` 是三方公共契约。任何人不得直接修改；确需变更：`coordination.md` 提案 → 三方确认 → 由小A 统一改 → 通知各方拉取后再继续。
 2. **依赖单向**：`app → shared`、`server → shared + solver`、`eval → 全部`。禁止反向依赖，禁止 app 直连 solver。
 3. **接口只认 tasks.md 和 design.md**：路由签名、请求/响应结构、错误码以 `.codeartsdoer/specs/shiguangdao_mvp/design.md` §2.2 为准。不猜接口、不造接口；发现文档没写的，停下来问，不自行补。
 4. **mock 先行**：客户端和评测在服务端就绪前用 mock 数据开发；mock 的结构必须与 design.md 的接口定义一致，联调时只换实现不换结构。
@@ -81,7 +81,7 @@
 ## 6. 禁止事项
 
 - 不擅自扩范围、不偏离 tasks.md 的需求行（AGENT.md 协作流程第 1 条）。
-- 不引入新依赖库，除非 tasks.md 明确写了；要加先群里提案。
+- 不引入新依赖库，除非 tasks.md 明确写了；要加先 coordination.md 提案。
 - 不在日志里记用户输入正文和存档回答（技术文档 §11.2）。
 - 不存小红书正文/原图/截图，坐标只认高德落点（技术文档 §1 技术原则）。
-- 不改 `.codeartsdoer/specs/` 下文档的验收标准；发现标准有问题，群里提。
+- 不改 `.codeartsdoer/specs/` 下文档的验收标准；发现标准有问题，coordination.md 提。
