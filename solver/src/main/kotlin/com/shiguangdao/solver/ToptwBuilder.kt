@@ -7,17 +7,9 @@ import com.shiguangdao.shared.config.SolverConfig
 import java.time.LocalDate
 
 /**
- * 最佳时段 → 分钟区间（初值）。
- * 技术文档 6.1 只定义了「日落」点的窗口（日落前 40 分钟~日落），其余时段未定精确区间；
- * 此处为 solver 内部初值，如需进 shared/config 统一调整，走 cooperation.md §1.1 提案流程。
+ * 最佳时段分钟区间见 `shared/config/SolverConfig.DAYPART_WINDOWS`（识别与排程共用；
+ * 「日落」不在此表，由日落公式按坐标日期动态算——coordination.md D1 裁决）。
  */
-val DAYPART_WINDOWS: Map<String, IntRange> = mapOf(
-    "日出" to 360..540,    // 06:00–09:00
-    "上午" to 480..720,    // 08:00–12:00
-    "下午" to 720..1020,   // 12:00–17:00
-    "傍晚" to 1020..1200,  // 17:00–20:00
-    "夜景" to 1140..1380,  // 19:00–23:00
-)
 
 /** TOPTW 节点（T3.1.1 建模产物；T3.1.2 ILS 消费） */
 data class ToptwNode(
@@ -209,7 +201,7 @@ object ToptwBuilder {
                     intersectAll(arrive, listOf((s - SolverConfig.SUNSET_LEAD_MINUTES)..s))
                 }
             } else {
-                val dpWindow = spot.bestTime?.daypart?.let { DAYPART_WINDOWS[it] }
+                val dpWindow = spot.bestTime?.daypart?.let { SolverConfig.DAYPART_WINDOWS[it] }
                 if (dpWindow == null) arrive else intersectAll(arrive, listOf(dpWindow))
             }
 

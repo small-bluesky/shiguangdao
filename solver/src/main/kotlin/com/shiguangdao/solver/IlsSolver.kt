@@ -452,7 +452,7 @@ class IlsSolver : TripSolver {
                 val dpWindow = if (node.isSunset) {
                     day.sunsetMinutes?.let { s -> (s - SolverConfig.SUNSET_LEAD_MINUTES)..s }
                 } else {
-                    candidate.spot.bestTime?.daypart?.let { DAYPART_WINDOWS[it] }
+                    candidate.spot.bestTime?.daypart?.let { SolverConfig.DAYPART_WINDOWS[it] }
                 }
                 if (dpWindow == null) {
                     !node.isSunset // 无时段限制的普通点：窗口空必是开放时间导致

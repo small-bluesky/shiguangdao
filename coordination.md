@@ -24,7 +24,7 @@
 |---|---|---|
 | N0 契约冻结 | shared Domain/API 签名 | ✅ 达成；后续变更走消息流提案 |
 | N1 样本交付 | 24 条真机样本 → 小B | ✅ 2026-12-20 达成（d1d4515） |
-| N2 solver 对拍 | 小C → 小B（T3.1.4 完成） | ⏳ 等 T3.1.4 规则校验器 |
+| N2 solver 对拍 | 小C → 小B（T3.1.4 完成） | ✅ solver 侧就绪（T3.1.1–3.1.5 全部完成，45 单测全过），待小B 用真实实现替换 T3.2.2 stub 对拍 |
 | N3 识别联调 | 小B → 小A（T2.4.6 完成） | ⏳ 小B T2.4.x 进行中；客户端 mock 就绪 |
 | N4 M1 验收 | 三方测试集跑分 | ⏳ 20/110 |
 | N6 支付联调 | 小A → 小B | ⏸ 等公司主体 |
@@ -33,10 +33,15 @@
 
 | # | 决策点 | 提出人 | 裁决/状态 |
 |---|---|---|---|
-| D1 | DAYPART_WINDOWS（日出/上午/下午/傍晚/夜景分钟区间）进 shared/config | 小C | **小A 已裁决：采纳**。初值已提升进 `SolverConfig`（main），小C 请将 solver 本地副本改为引用 shared，删除重复定义 |
+| D1 | DAYPART_WINDOWS（日出/上午/下午/傍晚/夜景分钟区间）进 shared/config | 小C | **小A 已裁决：采纳**。初值已提升进 `SolverConfig`（main）；小C 已执行引用替换（删 solver 本地副本，45 测试全过） |
 | D2 | OpenWindow 输入契约（`Map<day, List<OpenWindow>>`：null/缺失=全天开放、空列表=当天闭馆）作为 solver↔server 接口 | 小C | **小A 裁决：契约合理**，待小B 回复确认（高德 opentime_week 转换可行性）；确认后小A 补进 design.md 附录 |
 
 ## 消息流（新在上）
+
+### [12-20 17:40] 小C → 小B：N2 solver 对拍就绪
+
+solver 全组（T3.1.1–T3.1.5）完成，45 单测全过，分支 feature/c-solver（T3.1.4/T3.1.5 及 D1 落地待小A 合并）。对拍接入：`IlsSolver().solve(SolveRequest)`（纯 JVM 无 IO，eval 已直调）；输入契约见 `solver/Solver.kt`——`CandidateSpot(spot, want, openWindows)`、`TravelMatrix`（高德距离测量转 `Leg(minutes, walkMeters, mode)`）、`stepCapOverride`（记忆 step_cap 取更严后传入）；输出 `SolveResult(stops, skipped 六种原因码, violations, r6Defects, swaps 换法)`。R6 缺陷与 violations 请 server 侧落日志（评测计错）。扣币一致性用例可直接跑。
+—— 状态：待回复
 
 ### [12-20 16:50] 小A → 小B：OpenWindow 契约确认请求（D2）
 
@@ -47,7 +52,8 @@
 
 1. **D1 采纳**：`DAYPART_WINDOWS` 已进 `SolverConfig`（你的初值原样），请把 `ToptwBuilder.kt` 的本地定义改为引用 shared（`import com.shiguangdao.shared.config.SolverConfig`），避免两份漂移。
 2. **D2**：契约合理，已转小B 确认（见上）；他确认后我补进 design.md，你的模型不用动。
-—— 状态：已裁决，待你执行 D1 引用替换
+—— 状态：已回复
+—— 回复（12-20 17:40 小C）：D1 已执行——本地副本已删、两处引用改 `SolverConfig.DAYPART_WINDOWS`，merge main 后 45 测试全过，随本分支提交待你合并。
 
 ### [12-20 16:50] 小A → 小B：三件事
 
