@@ -20,6 +20,7 @@ import androidx.compose.ui.Modifier
 import com.shiguangdao.app.home.HOME_MOCK
 import com.shiguangdao.app.home.HomeScreen
 import com.shiguangdao.app.privacy.PrivacyConsentScreen
+import com.shiguangdao.app.savelink.SaveLinkScreen
 
 /**
  * 单 Activity 入口（T1.1.2 + T2.7.1）。
@@ -53,13 +54,14 @@ private enum class Tab(val label: String) { GO("出发"), MAP("地图"), ME("我
 private fun MainTabs(home: com.shiguangdao.app.home.HomeUiState) {
     var current by remember { mutableStateOf(Tab.GO) }
     var clipHint by remember { mutableStateOf<String?>(null) }
+    var showSaveLink by remember { mutableStateOf(false) }
     Scaffold(
         bottomBar = {
             NavigationBar {
                 Tab.entries.forEach { tab ->
                     NavigationBarItem(
-                        selected = current == tab,
-                        onClick = { current = tab },
+                        selected = current == tab && !showSaveLink,
+                        onClick = { current = tab; showSaveLink = false },
                         icon = {},
                         label = { Text(tab.label) },
                     )
@@ -68,13 +70,16 @@ private fun MainTabs(home: com.shiguangdao.app.home.HomeUiState) {
         },
     ) { padding ->
         Surface(modifier = Modifier.padding(padding)) {
-            when (current) {
-                Tab.GO -> HomeScreen(
-                    state = home.copy(clipHintLink = clipHint),
-                    onSaveLink = { /* T2.3.1 存链接页 */ },
+            when {
+                showSaveLink -> SaveLinkScreen(
+                    onRecognize = { _, _, _ -> /* T2.3.3 识别提交与轮询（mock 管线） */ },
                 )
-                Tab.MAP -> Placeholder("地图（T2.6 实现）")
-                Tab.ME -> Placeholder("我的（T2.2.4 登录流后完善）")
+                current == Tab.GO -> HomeScreen(
+                    state = home.copy(clipHintLink = clipHint),
+                    onSaveLink = { showSaveLink = true },
+                )
+                current == Tab.MAP -> Placeholder("地图（T2.6 实现）")
+                current == Tab.ME -> Placeholder("我的（T2.2.4 登录流后完善）")
             }
         }
     }
