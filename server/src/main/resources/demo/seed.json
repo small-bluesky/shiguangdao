@@ -1,5 +1,5 @@
 {
-    "generatedAt": "2026-12-21T03:47:07+08:00",
+    "generatedAt": "2026-12-21T04:01:53+08:00",
     "sources": [
         {
             "row": 2,
@@ -352,16 +352,33 @@
                         "daypart": "下午",
                         "weather": null
                     },
-                    "status": "confirmed",
+                    "status": "pending",
                     "poi": {
-                        "id": "B0M3J12H79",
-                        "name": "隆记凉皮肉夹馍",
-                        "lng": 109.02195,
-                        "lat": 34.24505,
+                        "id": "B0FFH6IWCB",
+                        "name": "二府街",
+                        "lng": 108.945103,
+                        "lat": 34.266998,
                         "cityAdcode": 610100,
                         "city": "西安"
                     },
-                    "candidates": []
+                    "candidates": [
+                        {
+                            "id": "B0FFH6IWCB",
+                            "name": "二府街",
+                            "lng": 108.945103,
+                            "lat": 34.266998,
+                            "cityAdcode": 610100,
+                            "city": "西安"
+                        },
+                        {
+                            "id": "B0M3J12H79",
+                            "name": "隆记凉皮肉夹馍",
+                            "lng": 109.02195,
+                            "lat": 34.24505,
+                            "cityAdcode": 610100,
+                            "city": "西安"
+                        }
+                    ]
                 }
             ]
         }

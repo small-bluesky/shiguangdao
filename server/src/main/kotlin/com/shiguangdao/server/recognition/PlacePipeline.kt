@@ -116,7 +116,7 @@ object PlacePipeline {
             }
             val poi = pois.first()
             // 笔记写了分店所在的街：店离那条街超过 2 公里就不是这家，点落在街上，标待确认
-            val street = branch?.let { b -> Amap.placeText("$bare $b", region).firstOrNull { it.name.contains(b) } }
+            val street = branch?.let { b -> Amap.placeText("$bare $b", region).let { got -> got.firstOrNull { it.name == b } ?: got.firstOrNull { it.name.contains(b) } } }
             if (street != null && Amap.straightMeters(poi.lng, poi.lat, street.lng, street.lat) > 2000) {
                 return LocatedPlace(place, street, "pending", (listOf(street) + pois).take(3))
             }
