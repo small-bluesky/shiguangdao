@@ -1,84 +1,86 @@
 package com.shiguangdao.app.recognize
 
+import com.shiguangdao.app.api.ApiError
+import com.shiguangdao.app.api.IslandApi
+import com.shiguangdao.shared.RecognitionResult
 import com.shiguangdao.shared.RecognitionSubmit
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 
 /**
- * 识别流程状态（T2.3.3）。
- * 提交 → 立即拿 recognition_id → 2 秒间隔轮询 → done 渲染结果 / failed 显示错误文案。
+ * 存链接的识别流程状态：输入 → 小岛在读 → 结果（或读不全）→ 存好了。
  */
-sealed class RecognizeUiState {
-    data object Idle : RecognizeUiState()
-    data class Submitting(val kind: String) : RecognizeUiState()
-    data class Polling(val recognitionId: Long, val step: Int) : RecognizeUiState()
-    data class Done(
-        val recognitionId: Long,
-        val result: com.shiguangdao.shared.RecognitionResult,
-    ) : RecognizeUiState()
-    data class Saved(val count: Int, val wish: String?) : RecognizeUiState()
-    data class Failed(val message: String) : RecognizeUiState()
+sealed interface RecognizeUiState {
+    data object Input : RecognizeUiState
+    /** 小岛在读：round 是第几轮查询，用来推进三步文案 */
+    data class Reading(val recognitionId: Long?, val round: Int) : RecognizeUiState
+    data class Done(val recognitionId: Long, val result: RecognitionResult) : RecognizeUiState
+    /** 读不全（服务端 failed 或 partial 且没有地点）：给截图补一下的入口 */
+    data class Partial(val recognitionId: Long) : RecognizeUiState
+    /** 网络或服务端出错 */
+    data class Error(val message: String) : RecognizeUiState
+    data class Saved(val count: Int) : RecognizeUiState
 }
 
-/** 轮询中显示的三步文案（对齐原型：读正文和图片 → 提取 → 高德落点） */
+/** 等待页三步文案，随查询轮次推进 */
 val POLL_STEPS = listOf(
-    "读这篇笔记的正文和图片",
-    "提取地点、拍法和特色菜",
-    "在高德匹配位置",
+    "读正文和图片",
+    "找出提到的地方",
+    "在地图上落点",
 )
 
-/**
- * 识别流程控制器：从 Compose 里以 LaunchedEffect 驱动。
- * @param api mock 先行；N3 联调换真实实现（结构不变）
- */
-class RecognizeFlow(private val api: RecognitionApi) {
+/** 每 1.5 秒查一次识别结果 */
+private const val POLL_INTERVAL_MS = 1_500L
 
-    suspend fun run(
-        kind: String,
-        shortUrl: String?,
-        imageCount: Int,
-        partialOf: Long? = null,
-        onState: (RecognizeUiState) -> Unit,
-    ) {
+/** 连续几次网络失败才算真失败（模拟器网络偶尔抖一下） */
+private const val MAX_POLL_ERRORS = 4
+
+object RecognizeFlow {
+
+    /**
+     * 提交识别并轮询到 done / failed。
+     * 轮询自己服务端的识别结果，不直接碰小红书（服务端负责读笔记）。
+     */
+    suspend fun run(req: RecognitionSubmit, onState: (RecognizeUiState) -> Unit) {
         try {
-            onState(RecognizeUiState.Submitting(kind))
-            val accepted = api.submit(
-                RecognitionSubmit(
-                    kind = kind,
-                    shortUrl = shortUrl,
-                    imageCount = imageCount,
-                    partialOf = partialOf,
-                ),
-            )
-            // 提交后立即拿 recognition_id（T2.3.3 验收出口）
-            var pollRound = 0
-            onState(RecognizeUiState.Polling(accepted.recognitionId, step = 0))
+            onState(RecognizeUiState.Reading(null, 0))
+            val accepted = IslandApi.submitRecognition(req)
+            val id = accepted.recognitionId
+            var round = 0
+            var errors = 0
             while (true) {
-                val result = api.poll(accepted.recognitionId)
-                pollRound++
-                when (result.status) {
+                onState(RecognizeUiState.Reading(id, round))
+                delay(POLL_INTERVAL_MS)
+                val result = try {
+                    IslandApi.recognition(id).also { errors = 0 }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    if (++errors >= MAX_POLL_ERRORS) throw e
+                    null
+                }
+                round++
+                when (result?.status) {
                     "done" -> {
-                        onState(RecognizeUiState.Done(accepted.recognitionId, result))
+                        onState(
+                            if (result.partial && result.places.isEmpty()) RecognizeUiState.Partial(id)
+                            else RecognizeUiState.Done(id, result),
+                        )
                         return
                     }
                     "failed" -> {
-                        onState(RecognizeUiState.Failed(RecognitionError.LlmTimeout.userMessage))
+                        onState(RecognizeUiState.Partial(id))
                         return
                     }
-                    else -> {
-                        // pending：三步文案随轮询轮次推进
-                        onState(
-                            RecognizeUiState.Polling(
-                                recognitionId = accepted.recognitionId,
-                                step = pollRound % POLL_STEPS.size,
-                            ),
-                        )
-                    }
+                    else -> Unit
                 }
             }
         } catch (e: CancellationException) {
             throw e
+        } catch (e: ApiError) {
+            onState(RecognizeUiState.Error(if (e.status == 429) "今天读得有点多了，明天再来" else "小岛这会儿没反应，过会儿再试吧"))
         } catch (e: Exception) {
-            onState(RecognizeUiState.Failed(RecognitionError.Network(e.message ?: "").userMessage))
+            onState(RecognizeUiState.Error("网络不太好，过会儿再试吧"))
         }
     }
 }
