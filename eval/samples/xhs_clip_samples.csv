@@ -1,6 +1,30 @@
-# 小红书复制文字样本表（T1.2.1，F0-R1）
-# 字段：sample_raw（复制出的完整文字）、short_link（提取的短链）、format_version（格式版本）、captured_at（采集时间）、device（机型/系统）、app_version（小红书版本）
-# 采集方法：真机打开小红书 → 任一笔记右上角「分享」→「复制链接」→ 粘贴进本表；目标 20 条真实样本，覆盖图文笔记/视频笔记/单地点/一篇多地点
-# 下方第 1 条为示例（原型演示数据），真机采集后逐行追加替换；短链提取规则（shared/XhsLink.kt）按本表逐条回归（T1.2.2 验收）
-sample_raw,short_link,format_version,captured_at,device,app_version
-"哈尔滨+吉林｜雾凇季吃喝玩乐 10 站 冰雪大世界、老昌春饼、雾凇岛… http://xhslink.com/a/Xh9kQ2 复制后打开【小红书】查看笔记！",http://xhslink.com/a/Xh9kQ2,示例,2026-12-20,示例机型,示例版本
+# 小红书复制文字样本表（T1.2.1，F0-R1）——N1 节点交付：22 条真机样本（2026-12-20）
+# 字段：sample_raw（复制出的完整文字）、short_link（提取的短链）、user_note（用户一句话评论，可作留言/wish 测试样本）、format_version、captured_at、device、app_version
+# 真机采集：小红书「分享 → 复制链接」；覆盖 香港/南京/西安 三城、机位/美食/Citywalk/攻略 多类型
+# 短链路径实测为 /o/（技术文档 4.2「尚未核实」项已获实证：xhslink.com/o/xxx 格式存在，shared 正则 [a-z]/ 单字母路径可覆盖）
+# 识别规则（shared/XhsLink.kt）按本表逐条回归（T1.2.2 验收）
+sample_raw,short_link,user_note,format_version,captured_at,device,app_version
+"穷苦大学生香港两天一夜小结 前言：有问题可以发在plq... https://xhslink.com/o/j42ObCSbc8 存下口令，跳转【小红书】阅读~","https://xhslink.com/o/j42ObCSbc8","上环到中环适合citywalk，这篇是一个学生穷游的真实笔记，评论区也有很多真实评论","/o/路径",2026-12-20,真机,当前版本
+"大学生2k拿下香港（含迪士尼） 澳门 深圳四日 这次真... https://xhslink.com/o/86spfSJiNel 复制这段话，进入【小红书】就能找到笔记。","https://xhslink.com/o/86spfSJiNel","特别便宜，才2000，我也想玩这些地方还有迪士尼，这个贴主行程在评论区","/o/路径",2026-12-20,真机,当前版本
+"我来维港只办一件事！ 在维多利亚港拍成功人士三件套... https://xhslink.com/o/ABDGI2LRo3c 先复制这段口令，再去【小红书】打开笔记~","https://xhslink.com/o/ABDGI2LRo3c","维多利亚港是李嘉诚同款网红打卡点","/o/路径",2026-12-20,真机,当前版本
+"如果只在香港待一天，直接复制这条游玩路线！ 往返香... https://xhslink.com/o/2rSP09m836r 先复制这段内容，再进入【小红书】即可阅读笔记。","https://xhslink.com/o/2rSP09m836r","喜欢citywalk，慢慢溜达吃点吃的，拍拍街景。这个看起来不错","/o/路径",2026-12-20,真机,当前版本
+"为了这❶ ❽张照片，我特意飞了一趟香港✈️ 在香港暴... https://xhslink.com/o/Av5f2BTusgw 【小红书】里有精彩内容，快去瞧瞧！","https://xhslink.com/o/Av5f2BTusgw","网红机位，顺路的话可以去转转","/o/路径",2026-12-20,真机,当前版本
+"香港落地签｜免费打卡18个机位，附位置‼️ —— 来香... https://xhslink.com/o/6gqiRlpyq3b 把口令复制下来，进入【小红书】看笔记~","https://xhslink.com/o/6gqiRlpyq3b","网红机位，顺路可以拍照去","/o/路径",2026-12-20,真机,当前版本
+"🇭🇰一条图文讲清楚港岛线热门机位 如果你是第一次来... https://xhslink.com/o/2y7dMxKPNti 带走口令，来【小红书】发现精彩~","https://xhslink.com/o/2y7dMxKPNti","这个机位描述比较详细，应该比较真实","/o/路径",2026-12-20,真机,当前版本
+"为了这九张图我五一特意来了一次南京 五一节假日的南... https://xhslink.com/o/39ukQ23Ovl 复制一下这行字，然后打开【小红书】看笔记。","https://xhslink.com/o/39ukQ23Ovl","南京机位，之后吃饭的时候如果顺路可以去拍","/o/路径",2026-12-20,真机,当前版本
+"南京一下雪就美成了金陵｜10个赏雪地 预报 12.15-16迎... https://xhslink.com/o/1JiLfjMeGaM 先复制这段，再进【小红书】就能浏览笔记。","https://xhslink.com/o/1JiLfjMeGaM","下雪天记得提醒我去这些地方，可以让我恢复精力","/o/路径",2026-12-20,真机,当前版本
+"为了这18张照片….我特地飞了趟南京！！ 一定一定要来... https://xhslink.com/o/9FIaOq7UFO6 这段文字复制好，打开【小红书】浏览笔记。","https://xhslink.com/o/9FIaOq7UFO6","之后顺路可以安排到日程里面","/o/路径",2026-12-20,真机,当前版本
+"极限24小时速通南京10大机位✈️ 南京的大众机位对摄... https://xhslink.com/o/AXvA1CFdmZd 戳进【小红书】阅读这篇分享笔记~","https://xhslink.com/o/AXvA1CFdmZd","之后顺路可以安排到日程里面","/o/路径",2026-12-20,真机,当前版本
+"🎄南京商场圣诞合集，2026真的氛围超好❗ 大家好，这... https://xhslink.com/o/As6TQo5Ch6a 把文字复制好，然后去【小红书】查看详情。","https://xhslink.com/o/As6TQo5Ch6a","圣诞节我要去商场打卡！","/o/路径",2026-12-20,真机,当前版本
+"南京新街口🎄｜冷风里挤满热圣诞 夜色一落，新街口先... https://xhslink.com/o/2rt2Dh7R5LZ 复制文本后进入【小红书】，直接查看笔记。","https://xhslink.com/o/2rt2Dh7R5LZ","这个好像有点问题","/o/路径",2026-12-20,真机,当前版本
+"🎄南京新街口圣诞Citywalk 路线机位分享📷 南京的圣诞... https://xhslink.com/o/2hyXD4FA0kw 【小红书】里有精彩内容，快去瞧瞧！","https://xhslink.com/o/2hyXD4FA0kw","citywalk有好多圣诞树，圣诞节前几天或者圣诞节citywalk可以优先选有圣诞树的街道","/o/路径",2026-12-20,真机,当前版本
+"二十年土著整理——南京必吃合集「Vol.2」 本人南京二... https://xhslink.com/o/9iMAGSike1F 先复制文字，然后进入【小红书】查看笔记。","https://xhslink.com/o/9iMAGSike1F","南京本地小吃","/o/路径",2026-12-20,真机,当前版本
+"逛完南京博物院，记得去吃！！！！ 南京珠江路上！开... https://xhslink.com/o/4eVbi9zdYAY 拷走口令，来【小红书】阅读全文吧！","https://xhslink.com/o/4eVbi9zdYAY","松子红烧排骨看着好吃诶，下次去尝尝","/o/路径",2026-12-20,真机,当前版本
+"西安不愧是碳水之都，发现一家忒色小店 从北大街地铁... https://xhslink.com/o/5E2vsjAV1KA 复制这段话，进入【小红书】就能找到笔记。","https://xhslink.com/o/5E2vsjAV1KA","这家在puq见朋友去吃了肉夹馍，看着不错，便餐可以去尝尝","/o/路径",2026-12-20,真机,当前版本
+"齐思钧西安同款打卡攻略！超详细版本袭来！ 费时一整... https://xhslink.com/o/5fUaHkvJ0TC 先复制这段文字，再进【小红书】查看完整笔记。","https://xhslink.com/o/5fUaHkvJ0TC","齐思钧同款打卡点，这个具体地点是在图片上","/o/路径",2026-12-20,真机,当前版本
+"公认顶流！这才是西安人最常逛的商场榜单! 最新西安商... https://xhslink.com/o/2Wu2mbJNEpV 复制后前往【小红书】，好内容不容错过！","https://xhslink.com/o/2Wu2mbJNEpV","一定要全部逛完，可以穿插着逛，之前老逛同一家。这个信息都在图里","/o/路径",2026-12-20,真机,当前版本
+"哪个大冤种还在去西安洒金桥😡 图上的洒金桥是专门针... https://xhslink.com/o/8M3UalGSKB 复制后直接打开【小红书】，笔记就在那里等你。","https://xhslink.com/o/8M3UalGSKB","饺子，甜品甑糕还有泡馍小炒的店。我看了都比较正宗","/o/路径",2026-12-20,真机,当前版本
+"2024西安大唐不夜城游玩攻略！全干货不踩雷 关注我有... https://xhslink.com/o/9uo9IQQUSt3 复制口令，直达【小红书】阅读好文~","https://xhslink.com/o/9uo9IQQUSt3","春节可以去大唐不夜城","/o/路径",2026-12-20,真机,当前版本
+"真的在陕西...🏜趁还没火快去！！ 假期想要探索一下大... https://xhslink.com/o/2joubkE3YVy 前往【小红书】看看详情吧~","https://xhslink.com/o/2joubkE3YVy","一日游可以去波浪谷，榆林，离西安很近","/o/路径",2026-12-20,真机,当前版本
+"逃离西安第11站——华山夜爬看日出攻略 行程安排 西安... https://xhslink.com/o/AIIMg6Ixk9q 【小红书】里的笔记已备好，复制后快来~","https://xhslink.com/o/AIIMg6Ixk9q","想去华山看日出","/o/路径",2026-12-20,真机,当前版本
+"✨陕西省历史博物馆保姆级攻略来啦~ hello，宝子们 欢... https://xhslink.com/o/6fx2nQGpLHm 把文本复制下来，打开【小红书】即可查看。","https://xhslink.com/o/6fx2nQGpLHm","想去陕历博了，静静的看看","/o/路径",2026-12-20,真机,当前版本
