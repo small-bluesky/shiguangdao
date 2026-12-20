@@ -21,6 +21,17 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
+import com.shiguangdao.app.demo.DemoTyper
+import kotlinx.coroutines.delay
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -118,13 +129,37 @@ fun SaveLinkScreen(
 @Composable
 private fun Field(value: String, onValue: (String) -> Unit, placeholder: String, minHeight: Int, singleLine: Boolean = false) {
     val style = MaterialTheme.typography.bodyLarge
+    // 外部改了文字（录演示逐字打入）时光标跟到末尾
+    var field by remember { mutableStateOf(TextFieldValue(value, TextRange(value.length))) }
+    if (field.text != value) field = TextFieldValue(value, TextRange(value.length))
+    var focused by remember { mutableStateOf(false) }
+    val latest by rememberUpdatedState(value)
+    val emit by rememberUpdatedState(onValue)
+    if (focused) {
+        LaunchedEffect(Unit) {
+            DemoTyper.text.collect { s ->
+                var cur = latest
+                var i = 0
+                while (i < s.length) {
+                    val n = Character.charCount(s.codePointAt(i))
+                    cur += s.substring(i, i + n)
+                    emit(cur)
+                    i += n
+                    delay(90)
+                }
+            }
+        }
+    }
     BasicTextField(
-        value = value,
-        onValueChange = onValue,
+        value = field,
+        onValueChange = {
+            field = it
+            if (it.text != value) onValue(it.text)
+        },
         textStyle = style,
         singleLine = singleLine,
         cursorBrush = SolidColor(Island.Ink),
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().onFocusChanged { focused = it.isFocused },
         decorationBox = { inner ->
             Box(
                 Modifier
