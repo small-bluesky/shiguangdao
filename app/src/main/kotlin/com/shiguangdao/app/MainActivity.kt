@@ -97,8 +97,12 @@ private fun MainTabs(home: com.shiguangdao.app.home.HomeUiState, sharedText: Str
             when {
                 recognizeState != RecognizeUiState.Idle -> RecognizingScreen(
                     state = recognizeState,
-                    onRetry = { /* 重跑上一次提交：参数由 SaveLinkScreen 重新发起 */ },
+                    onRetry = { /* 重跑由 SaveLinkScreen 重新发起 */ },
                     onClose = { recognizeState = RecognizeUiState.Idle },
+                    onSave = { indexes, wish ->
+                        // mock 保存：N3 联调时换 POST /v1/recognitions/{id}/save（结构已定，shared RecognitionSave）
+                        recognizeState = RecognizeUiState.Saved(indexes.size, wish)
+                    },
                 )
                 showSaveLink -> SaveLinkScreen(
                     initialText = saveLinkInitial,

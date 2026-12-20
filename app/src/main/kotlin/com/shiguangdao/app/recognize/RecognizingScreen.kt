@@ -27,6 +27,7 @@ fun RecognizingScreen(
     state: RecognizeUiState,
     onRetry: () -> Unit,
     onClose: () -> Unit,
+    onSave: (selectedIndexes: List<Int>, wish: String?) -> Unit = { _, _ -> },
 ) {
     Column(
         modifier = Modifier
@@ -39,8 +40,24 @@ fun RecognizingScreen(
             is RecognizeUiState.Submitting -> Loading("正在提交…")
             is RecognizeUiState.Polling -> Loading(POLL_STEPS.getOrElse(state.step) { POLL_STEPS.first() })
             is RecognizeUiState.Failed -> Failed(state.message, onRetry, onClose)
-            is RecognizeUiState.Done -> Done(state)
+            is RecognizeUiState.Done -> RecognitionResultScreen(
+                result = state.result,
+                onSave = onSave,
+            )
+            is RecognizeUiState.Saved -> Saved(state, onClose)
         }
+    }
+}
+
+@Composable
+private fun Saved(state: RecognizeUiState.Saved, onClose: () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text("存好了", style = MaterialTheme.typography.titleMedium)
+        Text("新加 ${state.count} 个点，地图上能看到", style = MaterialTheme.typography.bodyMedium)
+        state.wish?.let {
+            Text("记下了你说的：「$it」，下次推荐会参考", style = MaterialTheme.typography.bodySmall)
+        }
+        Button(onClick = onClose) { Text("回到出发页") }
     }
 }
 
