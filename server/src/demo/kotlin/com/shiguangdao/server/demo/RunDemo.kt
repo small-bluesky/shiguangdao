@@ -44,6 +44,10 @@ fun writeStatus(state: String) {
  */
 fun main() {
     writeStatus("启动中")
+    // 上次没正常退出会留下旧数据目录，initdb 会拒绝；旧目录挪进回收站
+    File("$TOOLS/pg-demo").takeIf { it.isDirectory && !it.list().isNullOrEmpty() }?.let {
+        check(java.awt.Desktop.getDesktop().moveToTrash(it)) { "旧的 pg-demo 挪不进回收站：$it" }
+    }
     val pg = EmbeddedPostgres.builder()
         .setDataDirectory(File("$TOOLS/pg-demo"))
         .setCleanDataDirectory(true)

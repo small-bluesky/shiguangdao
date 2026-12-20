@@ -622,7 +622,7 @@ remember：要记住的那句话原文，不是 remember 写 null。"""
             val list = stops.filter { it.day == d }
             val views = list.map { st ->
                 val s = spots.getValue(st.spotId)
-                TripStopView(s.id, s.name, s.kind, st.arrive, st.leave, if (st.mode.isBlank()) "transit" else st.mode,
+                TripStopView(s.id, s.name, s.kind, st.arrive, st.leave, modeName(st.mode),
                     wantOf(me, s.wants), stopNote(s, date, st.arrive), s.lng, s.lat)
             }
             val rest = restBlocks[tripId]?.takeIf { it.version == tr.version && it.day == d }
@@ -651,6 +651,9 @@ remember：要记住的那句话原文，不是 remember 写 null。"""
     }
 
     // ------------------------------------------------------------------ 存档
+
+    /** 库里 mode 只存 4 个字（walk/driv/tran），对外还原成契约里的 walk/drive/transit */
+    private fun modeName(m: String) = when (m) { "driv" -> "drive"; "walk" -> "walk"; else -> "transit" }
 
     private val questions = listOf("favorite", "skip", "pace", "next")
 
@@ -712,10 +715,12 @@ remember：要记住的那句话原文，不是 remember 写 null。"""
             start != null -> "记下啦，下次第一站排在 ${start.third.removePrefix("第一站别早于 ")}以后"
             cap != null -> "记下啦，下次一天控制在 ${cap.third.removePrefix("一天别超过 ")}以内"
             finals.isNotEmpty() -> "记下啦，${finals.first().third}"
-            key == "favorite" -> "好，${req.answer.take(10)}算这趟的最爱"
+            key == "favorite" -> "记下啦，这趟最爱是${req.answer.take(10)}"
+            key == "skip" && finals.isEmpty() -> "好，这几站下次还能排"
             else -> "好，这趟存下了"
         }.take(25)
-        val reply = if (start != null || cap != null) template else Copy.rewrite(
+        // 没记下新东西的回应用固定句，不再交给大模型改写
+        val reply = if (start != null || cap != null || finals.isEmpty()) template else Copy.rewrite(
             task = "存档时用户回答了一个问题，回应一句。",
             facts = "问题：$qText；回答：${req.answer}；记下的：${finals.joinToString("、") { it.third }.ifBlank { "无" }}",
             template = template, maxLen = 25,
