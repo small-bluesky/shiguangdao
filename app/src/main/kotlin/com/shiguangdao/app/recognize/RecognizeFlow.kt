@@ -17,7 +17,7 @@ sealed interface RecognizeUiState {
     /** 小岛在读：round 是第几轮查询，用来推进三步文案 */
     data class Reading(val recognitionId: Long?, val round: Int) : RecognizeUiState
     data class Done(val recognitionId: Long, val result: RecognitionResult) : RecognizeUiState
-    /** 读不全（服务端 failed 或 partial 且没有地点）：给截图补一下的入口 */
+    /** 读不全（服务端 failed，或一个地点都没抽到）：给截图补一下的入口 */
     data class Partial(val recognitionId: Long) : RecognizeUiState
     /** 网络或服务端出错 */
     data class Error(val message: String) : RecognizeUiState
@@ -86,7 +86,7 @@ object RecognizeFlow {
                 when (result?.status) {
                     "done" -> {
                         onState(
-                            if (result.partial && result.places.isEmpty()) RecognizeUiState.Partial(id)
+                            if (result.places.isEmpty()) RecognizeUiState.Partial(id)
                             else RecognizeUiState.Done(id, result),
                         )
                         return
