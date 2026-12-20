@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
@@ -96,7 +97,12 @@ fun MapScreen(modifier: Modifier = Modifier) {
         try {
             val m = IslandApi.spots()
             data = m
-            if (focusCity == null || m.spots.none { it.city == focusCity }) {
+            val fresh = MapFocus.justSaved.let { ids -> m.spots.firstOrNull { it.id in ids } }
+            MapFocus.justSaved = emptyList()
+            if (fresh != null) {
+                focusCity = fresh.city
+                selected = fresh
+            } else if (focusCity == null || m.spots.none { it.city == focusCity }) {
                 focusCity = m.spots.groupingBy { it.city }.eachCount().maxByOrNull { it.value }?.key
             }
             flyTick++
@@ -111,7 +117,7 @@ fun MapScreen(modifier: Modifier = Modifier) {
             ?: emptyList()
     }
 
-    Box(modifier.fillMaxSize().background(Island.Cream)) {
+    Box(modifier.fillMaxSize().background(Island.Cream).statusBarsPadding()) {
         Column(Modifier.fillMaxSize()) {
             StatsHeader(data, session)
             if (cityCounts.isNotEmpty()) {

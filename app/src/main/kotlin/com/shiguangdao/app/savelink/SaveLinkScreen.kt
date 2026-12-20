@@ -92,7 +92,7 @@ fun SaveLinkScreen(
                     }
                 }
                 Spacer(Modifier.height(12.dp))
-                Field(wish, onWish, placeholder = "想说一句？（比如：想去看日落）", minHeight = 0, singleLine = true)
+                Field(wish, onWish, placeholder = "想说一句？（比如：想去看日落）", minHeight = 0)
             }
             Image(
                 painterResource(R.drawable.island_hero),
