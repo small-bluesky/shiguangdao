@@ -1,21 +1,45 @@
 package com.shiguangdao.solver
 
+import com.shiguangdao.shared.Pace
 import com.shiguangdao.shared.SkipReason
 import com.shiguangdao.shared.Spot
 import com.shiguangdao.shared.TripStop
+import com.shiguangdao.shared.WantOwner
+import java.time.LocalDate
 
-/** 一天的预算窗口（分钟制，例如 9:00–20:00 = 540–1200） */
-data class DayBudget(
-    val startMinutes: Int,
-    val endMinutes: Int,
-    val stepCap: Int,
+/** 开放时间段（分钟制，0:00 起算；如 9:00–16:00 = 540..960） */
+data class OpenWindow(val open: Int, val close: Int)
+
+/** 候选点：点位 + 谁想去 + 按天开放时间（高德 opentime_week 由 server 侧转换后传入） */
+data class CandidateSpot(
+    val spot: Spot,
+    val want: WantOwner,
+    /** day(1..D) → 当天开放段列表；该天缺失或整体为 null = 全天开放（无营业时间的户外点，技术文档 6.1）；空列表 = 当天闭馆 */
+    val openWindows: Map<Int, List<OpenWindow>>? = null,
 )
 
-/** 排程输入（T3.1.1 TOPTW 建模骨架，M2 实现） */
+/** 点间一段路程：分钟数 + 步行米数（驾车段 walkMeters=0；步数只累计步行，技术文档 6.1） */
+data class Leg(val minutes: Int, val walkMeters: Int)
+
+/** 路程矩阵（高德距离测量由 server 侧转换后传入；仅本次请求内存使用，不落库，技术文档 6.6） */
+class TravelMatrix(private val legs: Map<Long, Map<Long, Leg>>) {
+    fun leg(fromSpotId: Long, toSpotId: Long): Leg? = legs[fromSpotId]?.get(toSpotId)
+
+    companion object {
+        val EMPTY = TravelMatrix(emptyMap())
+    }
+}
+
+/** 排程输入（T3.1.1 TOPTW 建模） */
 data class SolveRequest(
-    val days: Int,
-    val candidateSpots: List<Spot>,
-    val dayBudgets: List<DayBudget>,
+    val days: Int,                        // 1..3（F4-R2）
+    val pace: Pace,
+    val startDate: LocalDate,             // 排程首日（日落与季节判断）
+    val arriveMinutes: Int,               // 第 1 天到达时间（按家到该城距离估算，行程页可改，F4-R6）
+    val candidates: List<CandidateSpot>, // ≤40：该城没去过且勾选参与（F4-R3）
+    val travel: TravelMatrix,
+    /** 记忆步数上限（F4-R9：两人两个 step_cap 取更严；null = 用节奏默认档） */
+    val stepCapOverride: Int? = null,
 )
 
 /** 排程结果：停靠序列 + 没排进的点与原因码 */
@@ -25,10 +49,7 @@ data class SolveResult(
     val elapsedMs: Long,
 )
 
-/**
- * 排程器接口（T3.1.2 由 ILS 实现：插入 → 扰动 → 停机，限时 2 秒；
- * 改程用旧解暖启动限时 1 秒）。
- */
+/** 排程器接口（T3.1.2 由 ILS 实现：插入 → 扰动 → 停机，限时 2 秒；改程暖启动限时 1 秒） */
 interface TripSolver {
     fun solve(request: SolveRequest): SolveResult
 }
