@@ -35,15 +35,22 @@ sealed class RecognitionError(val userMessage: String) {
  * Mock 实现（cooperation §1-4 mock 先行）：
  * submit 立即返回 id；poll 前两次 pending、第三次 done（模拟 6 秒管线）。
  * 结果用原型演示数据（哈尔滨+吉林 10 站，含美食店特色菜与待确认点）。
+ *
+ * 降级演示（T2.4.8）：粘贴的短链含 "deleted" → 模拟笔记被删/风控，返回 partial=true
+ * 且无地点，结果页出「这篇读不全，截图补一下」；补截图（partialOf 关联）正常返回全量。
  */
 class MockRecognitionApi : RecognitionApi {
 
     private var nextId = 1L
     private val pollCounts = mutableMapOf<Long, Int>()
+    private val partialIds = mutableSetOf<Long>()
 
     override suspend fun submit(request: RecognitionSubmit): RecognitionAccepted {
         delay(300) // 模拟网络往返
-        return RecognitionAccepted(recognitionId = nextId++)
+        val id = nextId++
+        val isPartial = request.shortUrl?.contains("deleted", ignoreCase = true) == true
+        if (isPartial) partialIds += id
+        return RecognitionAccepted(recognitionId = id)
     }
 
     override suspend fun poll(recognitionId: Long): RecognitionResult {
@@ -51,6 +58,9 @@ class MockRecognitionApi : RecognitionApi {
         val count = pollCounts.merge(recognitionId, 1, Int::plus) ?: 1
         return if (count < POLLS_TO_DONE) {
             RecognitionResult(status = "pending")
+        } else if (recognitionId in partialIds) {
+            // 读不到：partial=true，作者/发布时间置空、无地点（design §2.2.2）
+            RecognitionResult(status = "done", partial = true)
         } else {
             RecognitionResult(
                 status = "done",
