@@ -42,22 +42,24 @@ class ClipboardObserver(
     }
 
     companion object {
-        /** SharedPreferences 实现（生产用）：只存哈希 StringSet */
-        class PrefsHintHashStore(context: Context) : HintHashStore {
-            private val prefs: SharedPreferences =
-                context.getSharedPreferences("clip_hints", Context.MODE_PRIVATE)
+        /** 与存储层共用同一算法（Prefs 实现写 SharedPreferences 的 StringSet） */
+    }
+}
 
-            override fun contains(hash: String): Boolean = hints().contains(hash)
+/** SharedPreferences 实现（生产用）：只存哈希 StringSet */
+class PrefsHintHashStore(context: Context) : HintHashStore {
+    private val prefs: SharedPreferences =
+        context.getSharedPreferences("clip_hints", Context.MODE_PRIVATE)
 
-            override fun add(hash: String) {
-                prefs.edit().putStringSet(KEY, hints() + hash).apply()
-            }
+    override fun contains(hash: String): Boolean = hints().contains(hash)
 
-            private fun hints(): Set<String> = prefs.getStringSet(KEY, emptySet()) ?: emptySet()
+    override fun add(hash: String) {
+        prefs.edit().putStringSet(KEY, hints() + hash).apply()
+    }
 
-            private companion object {
-                const val KEY = "seen_hashes"
-            }
-        }
+    private fun hints(): Set<String> = prefs.getStringSet(KEY, emptySet()) ?: emptySet()
+
+    private companion object {
+        const val KEY = "seen_hashes"
     }
 }

@@ -48,8 +48,10 @@ dependencies {
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.compose.material3)
+    implementation(libs.androidx.compose.material.icons)
     implementation(libs.androidx.navigation.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
+    implementation(libs.androidx.lifecycle.process) // ProcessLifecycleOwner ON_START 剪贴板读取（技术文档 §3.3）
     testImplementation(libs.kotlin.test)
 
     // 高德 3D 地图 SDK 在 T2.6.1 接入，版本锁定见 gradle/libs.versions.toml [versions].amap3d
