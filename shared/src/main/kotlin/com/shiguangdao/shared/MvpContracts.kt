@@ -109,7 +109,14 @@ data class MapView(
 )
 
 @Serializable
-data class AskRequest(val text: String)
+data class AskRequest(
+    val text: String,
+    /** 在行程里问：带上行程 id、设备当前时间（如 2027-01-01T13:10）和位置 */
+    val tripId: Long? = null,
+    val now: String? = null,
+    val lng: Double? = null,
+    val lat: Double? = null,
+)
 
 @Serializable
 data class CitySuggestion(
@@ -123,7 +130,7 @@ data class CitySuggestion(
     val travelHint: String? = null,
 )
 
-/** intent：where（推荐去哪）| plan（排行程）| remember（记住一句话）| other */
+/** intent：where（推荐去哪）| plan（排行程）| remember（记住一句话）| adjust（旅途中改安排）| other */
 @Serializable
 data class AskReply(
     val intent: String,
@@ -132,6 +139,21 @@ data class AskReply(
     val memory: MemoryView? = null,
     val trip: TripView? = null,
     val followUps: List<String> = emptyList(),
+    /** adjust 时的具体安排：叫外卖的店、晚上去的地方 */
+    val picks: List<AskPick> = emptyList(),
+)
+
+/** role：takeaway（叫外卖）| evening（晚上去） */
+@Serializable
+data class AskPick(
+    val spotId: Long,
+    val name: String,
+    val role: String,
+    /** 如“现在”“19:30” */
+    val time: String? = null,
+    val why: String,
+    val lng: Double,
+    val lat: Double,
 )
 
 /** pace：EASY | NORMAL | INTENSE */
