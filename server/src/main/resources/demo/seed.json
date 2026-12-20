@@ -1,0 +1,455 @@
+{
+    "generatedAt": "2026-12-21T03:37:29+08:00",
+    "sources": [
+        {
+            "row": 2,
+            "shortUrl": "https://xhslink.com/o/ABDGI2LRo3c",
+            "title": "我来维港只办一件事！",
+            "author": "猫宁",
+            "wish": "维多利亚港是李嘉诚同款网红打卡点",
+            "savedBy": "gengeng",
+            "savedAt": "2026-12-01T21:30+08:00",
+            "imageCount": 3,
+            "places": [
+                {
+                    "name": "维多利亚港",
+                    "kind": "机位",
+                    "dish": null,
+                    "how": "从尖东站或者尖沙咀站下地铁一路走下去，沿着维港的路走",
+                    "bestTime": null,
+                    "status": "confirmed",
+                    "poi": {
+                        "id": "B073C053V1",
+                        "name": "维多利亚港",
+                        "lng": 114.176217,
+                        "lat": 22.290393,
+                        "cityAdcode": 810000,
+                        "city": "香港"
+                    },
+                    "candidates": []
+                }
+            ]
+        },
+        {
+            "row": 3,
+            "shortUrl": "https://xhslink.com/o/2rSP09m836r",
+            "title": "如果只在香港待一天，直接复制这条游玩路线！",
+            "author": "光Hikari",
+            "wish": "喜欢citywalk，慢慢溜达吃点吃的，拍拍街景。这个看起来不错",
+            "savedBy": "gengeng",
+            "savedAt": "2026-12-04T21:30+08:00",
+            "imageCount": 6,
+            "places": [
+                {
+                    "name": "旺角",
+                    "kind": "街区",
+                    "dish": null,
+                    "how": "旺角站B3口上天桥",
+                    "bestTime": {
+                        "months": [],
+                        "daypart": "上午",
+                        "weather": null
+                    },
+                    "status": "confirmed",
+                    "poi": {
+                        "id": "B0FFK8F61X",
+                        "name": "旺角",
+                        "lng": 114.172366,
+                        "lat": 22.317093,
+                        "cityAdcode": 810000,
+                        "city": "香港"
+                    },
+                    "candidates": []
+                },
+                {
+                    "name": "女人街",
+                    "kind": "街区",
+                    "dish": null,
+                    "how": "旺角顺路逛",
+                    "bestTime": {
+                        "months": [],
+                        "daypart": "上午",
+                        "weather": null
+                    },
+                    "status": "confirmed",
+                    "poi": {
+                        "id": "B073C03YDW",
+                        "name": "女人街(亚皆老街)",
+                        "lng": 114.175892,
+                        "lat": 22.314793,
+                        "cityAdcode": 810000,
+                        "city": "香港"
+                    },
+                    "candidates": []
+                },
+                {
+                    "name": "金鱼街",
+                    "kind": "街区",
+                    "dish": null,
+                    "how": "旺角顺路逛",
+                    "bestTime": {
+                        "months": [],
+                        "daypart": "上午",
+                        "weather": null
+                    },
+                    "status": "confirmed",
+                    "poi": {
+                        "id": "B073C0YCFA",
+                        "name": "金鱼街",
+                        "lng": 114.174933,
+                        "lat": 22.319606,
+                        "cityAdcode": 810000,
+                        "city": "香港"
+                    },
+                    "candidates": []
+                },
+                {
+                    "name": "油麻地警署",
+                    "kind": "景区",
+                    "dish": null,
+                    "how": "油麻地站C口步行5分钟",
+                    "bestTime": {
+                        "months": [],
+                        "daypart": "上午",
+                        "weather": null
+                    },
+                    "status": "confirmed",
+                    "poi": {
+                        "id": "B0LGFCJ1OH",
+                        "name": "油麻地警署(旧址)",
+                        "lng": 114.173579,
+                        "lat": 22.306851,
+                        "cityAdcode": 810000,
+                        "city": "香港"
+                    },
+                    "candidates": []
+                },
+                {
+                    "name": "半岛酒店",
+                    "kind": "机位",
+                    "dish": null,
+                    "how": "尖沙咀站E口沿楼梯上行导航",
+                    "bestTime": {
+                        "months": [],
+                        "daypart": "上午",
+                        "weather": null
+                    },
+                    "status": "confirmed",
+                    "poi": {
+                        "id": "B073C044UD",
+                        "name": "香港半岛酒店",
+                        "lng": 114.17672,
+                        "lat": 22.292434,
+                        "cityAdcode": 810000,
+                        "city": "香港"
+                    },
+                    "candidates": []
+                },
+                {
+                    "name": "军器厂街天桥",
+                    "kind": "机位",
+                    "dish": null,
+                    "how": "金钟站F口导航步行500m",
+                    "bestTime": {
+                        "months": [],
+                        "daypart": "下午",
+                        "weather": null
+                    },
+                    "status": "confirmed",
+                    "poi": {
+                        "id": "B0IATX98W1",
+                        "name": "军器厂街",
+                        "lng": 114.173901,
+                        "lat": 22.276102,
+                        "cityAdcode": 810000,
+                        "city": "香港"
+                    },
+                    "candidates": []
+                },
+                {
+                    "name": "中环街市",
+                    "kind": "街区",
+                    "dish": null,
+                    "how": "中环站C口步行3分钟",
+                    "bestTime": {
+                        "months": [],
+                        "daypart": "下午",
+                        "weather": null
+                    },
+                    "status": "confirmed",
+                    "poi": {
+                        "id": "B0FFHRXE2X",
+                        "name": "中环街市",
+                        "lng": 114.160408,
+                        "lat": 22.281313,
+                        "cityAdcode": 810000,
+                        "city": "香港"
+                    },
+                    "candidates": []
+                },
+                {
+                    "name": "花园道天桥",
+                    "kind": "机位",
+                    "dish": null,
+                    "how": "中环站J2口步行5分钟",
+                    "bestTime": {
+                        "months": [],
+                        "daypart": "下午",
+                        "weather": null
+                    },
+                    "status": "confirmed",
+                    "poi": {
+                        "id": "B0FFGQOHF5",
+                        "name": "花园道",
+                        "lng": 114.162603,
+                        "lat": 22.274065,
+                        "cityAdcode": 810000,
+                        "city": "香港"
+                    },
+                    "candidates": []
+                },
+                {
+                    "name": "9号码头",
+                    "kind": "景区",
+                    "dish": null,
+                    "how": "中环",
+                    "bestTime": {
+                        "months": [],
+                        "daypart": "下午",
+                        "weather": null
+                    },
+                    "status": "confirmed",
+                    "poi": {
+                        "id": "B0FFHVYK6X",
+                        "name": "中环9号码头",
+                        "lng": 114.167552,
+                        "lat": 22.283313,
+                        "cityAdcode": 810000,
+                        "city": "香港"
+                    },
+                    "candidates": []
+                },
+                {
+                    "name": "曲奇四重奏",
+                    "kind": "美食",
+                    "dish": "金玉满堂",
+                    "how": "D2出口皇后大道直行300米",
+                    "bestTime": null,
+                    "status": "confirmed",
+                    "poi": {
+                        "id": "B0FFF2L0A7",
+                        "name": "曲奇四重奏(尖沙咀店)",
+                        "lng": 114.178425,
+                        "lat": 22.296116,
+                        "cityAdcode": 810000,
+                        "city": "香港"
+                    },
+                    "candidates": []
+                },
+                {
+                    "name": "卢吉道观景台",
+                    "kind": "机位",
+                    "dish": null,
+                    "how": "山顶广场步行20分钟",
+                    "bestTime": {
+                        "months": [],
+                        "daypart": "日落",
+                        "weather": null
+                    },
+                    "status": "confirmed",
+                    "poi": {
+                        "id": "B0MUF7HUJ5",
+                        "name": "卢吉道观景台-城市夜景(打卡点)",
+                        "lng": 114.15308,
+                        "lat": 22.274691,
+                        "cityAdcode": 810000,
+                        "city": "香港"
+                    },
+                    "candidates": []
+                }
+            ]
+        },
+        {
+            "row": 5,
+            "shortUrl": "https://xhslink.com/o/6gqiRlpyq3b",
+            "title": "香港落地签｜免费打卡18个机位，附位置‼️",
+            "author": "林屿",
+            "wish": "网红机位，顺路可以拍照去",
+            "savedBy": "yuhuai",
+            "savedAt": "2026-12-07T21:30+08:00",
+            "imageCount": 6,
+            "places": [
+                {
+                    "name": "中环街市",
+                    "kind": "机位",
+                    "dish": null,
+                    "how": "中环",
+                    "bestTime": null,
+                    "status": "confirmed",
+                    "poi": {
+                        "id": "B0FFHRXE2X",
+                        "name": "中环街市",
+                        "lng": 114.160408,
+                        "lat": 22.281313,
+                        "cityAdcode": 810000,
+                        "city": "香港"
+                    },
+                    "candidates": []
+                },
+                {
+                    "name": "艺穗会",
+                    "kind": "机位",
+                    "dish": null,
+                    "how": "中环",
+                    "bestTime": null,
+                    "status": "confirmed",
+                    "poi": {
+                        "id": "B073C047CM",
+                        "name": "艺穗会",
+                        "lng": 114.160753,
+                        "lat": 22.27755,
+                        "cityAdcode": 810000,
+                        "city": "香港"
+                    },
+                    "candidates": []
+                },
+                {
+                    "name": "旺角天桥",
+                    "kind": "机位",
+                    "dish": null,
+                    "how": "旺角",
+                    "bestTime": null,
+                    "status": "confirmed",
+                    "poi": {
+                        "id": "B0FFK8F61X",
+                        "name": "旺角",
+                        "lng": 114.172366,
+                        "lat": 22.317093,
+                        "cityAdcode": 810000,
+                        "city": "香港"
+                    },
+                    "candidates": []
+                }
+            ]
+        },
+        {
+            "row": 16,
+            "shortUrl": "https://xhslink.com/o/5E2vsjAV1KA",
+            "title": "西安不愧是碳水之都，发现一家忒色小店",
+            "author": "无尽夏",
+            "wish": "这家在puq见朋友去吃了肉夹馍，看着不错，便餐可以去尝尝",
+            "savedBy": "yuhuai",
+            "savedAt": "2026-12-10T21:30+08:00",
+            "imageCount": 6,
+            "places": [
+                {
+                    "name": "隆记肉夹馍（二府街店）",
+                    "kind": "美食",
+                    "dish": "臊子面、腊汁肉夹馍、秦镇米皮",
+                    "how": "北大街地铁口出来走几分钟，藏在巷子里",
+                    "bestTime": {
+                        "months": [],
+                        "daypart": "下午",
+                        "weather": null
+                    },
+                    "status": "pending",
+                    "poi": {
+                        "id": "B0M3J12H79",
+                        "name": "隆记凉皮肉夹馍",
+                        "lng": 109.02195,
+                        "lat": 34.24505,
+                        "cityAdcode": 610100,
+                        "city": "西安"
+                    },
+                    "candidates": [
+                        {
+                            "id": "B0M3J12H79",
+                            "name": "隆记凉皮肉夹馍",
+                            "lng": 109.02195,
+                            "lat": 34.24505,
+                            "cityAdcode": 610100,
+                            "city": "西安"
+                        }
+                    ]
+                }
+            ]
+        }
+    ],
+    "memories": [
+        {
+            "who": "gengeng",
+            "kind": "INTEREST",
+            "value": null,
+            "text": "喜欢citywalk，边逛边吃拍街景",
+            "sourceRow": 3,
+            "recordedAt": "2026-12-04T21:30+08:00"
+        }
+    ],
+    "trips": [
+        {
+            "cityAdcode": 810000,
+            "startDate": "2026-12-13",
+            "days": 1,
+            "pace": "NORMAL",
+            "status": "done",
+            "createdBy": "gengeng",
+            "stops": [
+                {
+                    "day": 1,
+                    "seq": 1,
+                    "poiId": "B0LGFCJ1OH",
+                    "arrive": "09:00",
+                    "leave": "11:00",
+                    "mode": "",
+                    "steps": 4000
+                },
+                {
+                    "day": 1,
+                    "seq": 2,
+                    "poiId": "B0IATX98W1",
+                    "arrive": "11:20",
+                    "leave": "11:50",
+                    "mode": "drive",
+                    "steps": 300
+                },
+                {
+                    "day": 1,
+                    "seq": 3,
+                    "poiId": "B073C03YDW",
+                    "arrive": "12:10",
+                    "leave": "13:10",
+                    "mode": "drive",
+                    "steps": 2000
+                },
+                {
+                    "day": 1,
+                    "seq": 4,
+                    "poiId": "B073C0YCFA",
+                    "arrive": "13:20",
+                    "leave": "14:20",
+                    "mode": "walk",
+                    "steps": 2990
+                },
+                {
+                    "day": 1,
+                    "seq": 5,
+                    "poiId": "B0FFK8F61X",
+                    "arrive": "14:30",
+                    "leave": "15:30",
+                    "mode": "walk",
+                    "steps": 2699
+                },
+                {
+                    "day": 1,
+                    "seq": 6,
+                    "poiId": "B073C044UD",
+                    "arrive": "15:50",
+                    "leave": "16:20",
+                    "mode": "drive",
+                    "steps": 300
+                }
+            ],
+            "skips": []
+        }
+    ]
+}

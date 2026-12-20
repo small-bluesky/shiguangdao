@@ -40,6 +40,8 @@ data class SolveRequest(
     val travel: TravelMatrix,
     /** 记忆步数上限（F4-R9：两人两个 step_cap 取更严；null = 用节奏默认档） */
     val stepCapOverride: Int? = null,
+    /** 记忆出发时间（分钟，如 600 = 10:00）：每天第一站不早于它；null = 用节奏预算起点 */
+    val dayStartMinutes: Int? = null,
 )
 
 /** 换法建议（F4-R15，技术文档 6.4）：没排进的点 → 换掉这个已排点就能排进；文案由模板层拼 */
