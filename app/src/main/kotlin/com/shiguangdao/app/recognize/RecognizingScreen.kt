@@ -1,135 +1,99 @@
 package com.shiguangdao.app.recognize
 
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.shiguangdao.app.R
+import com.shiguangdao.app.ui.theme.Island
 
-/**
- * 识别流程 UI（T2.3.3）：加载态（三步文案轮换）、失败态（错误文案 + 重试）、
- * 完成态（简版结果列表；完整结果页含留言/跨城分段/勾选在 T2.4.7）。
- */
+/** 等待页：两座小山轻轻晃，下面三步随轮询推进 */
 @Composable
-fun RecognizingScreen(
-    state: RecognizeUiState,
-    onRetry: () -> Unit,
-    onClose: () -> Unit,
-    onSave: (selectedIndexes: List<Int>, wish: String?) -> Unit = { _, _ -> },
-    sessionChecked: Map<String, Boolean> = emptyMap(),
-    onCheckedChange: (Map<String, Boolean>) -> Unit = {},
-    onSupplement: (imageCount: Int) -> Unit = {},
-) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        when (state) {
-            is RecognizeUiState.Idle -> {}
-            is RecognizeUiState.Submitting -> Loading("正在提交…")
-            is RecognizeUiState.Polling -> Loading(POLL_STEPS.getOrElse(state.step) { POLL_STEPS.first() })
-            is RecognizeUiState.Failed -> Failed(state.message, onRetry, onClose)
-            is RecognizeUiState.Done -> RecognitionResultScreen(
-                result = state.result,
-                initialChecked = sessionChecked,
-                onCheckedChange = onCheckedChange,
-                onSupplement = onSupplement,
-                onSave = onSave,
-            )
-            is RecognizeUiState.Saved -> Saved(state, onClose)
-        }
-    }
-}
+fun RecognizingScreen(round: Int, isScreenshot: Boolean, onClose: () -> Unit, modifier: Modifier = Modifier) {
+    val t = rememberInfiniteTransition(label = "bob")
+    val bob by t.animateFloat(0f, 1f, infiniteRepeatable(tween(1400), RepeatMode.Reverse), label = "bob")
 
-@Composable
-private fun Saved(state: RecognizeUiState.Saved, onClose: () -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("存好了", style = MaterialTheme.typography.titleMedium)
-        Text("新加 ${state.count} 个点，地图上能看到", style = MaterialTheme.typography.bodyMedium)
-        state.wish?.let {
-            Text("记下了你说的：「$it」，下次推荐会参考", style = MaterialTheme.typography.bodySmall)
-        }
-        Button(onClick = onClose) { Text("回到出发页") }
-    }
-}
-
-@Composable
-private fun Loading(stepText: String) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        CircularProgressIndicator(modifier = Modifier.height(24.dp))
-        Column {
-            Text("小岛在读这篇笔记", style = MaterialTheme.typography.titleMedium)
-            Text(stepText, style = MaterialTheme.typography.bodySmall)
-        }
-    }
-}
-
-@Composable
-private fun Failed(message: String, onRetry: () -> Unit, onClose: () -> Unit) {
-    Surface(
-        shape = RoundedCornerShape(14.dp),
-        color = MaterialTheme.colorScheme.errorContainer,
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(message, style = MaterialTheme.typography.bodyMedium)
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Button(onClick = onRetry) { Text("再试一次") }
-                Button(onClick = onClose) { Text("知道了") }
-            }
-        }
-    }
-}
-
-@Composable
-private fun Done(state: RecognizeUiState.Done) {
-    val result = state.result
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("识别完成", style = MaterialTheme.typography.titleMedium)
-        result.title?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
-        result.places.forEach { place ->
-            Surface(
-                shape = RoundedCornerShape(12.dp),
-                color = MaterialTheme.colorScheme.surfaceVariant,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Column(Modifier.padding(10.dp)) {
-                    Row {
-                        Text(place.name, fontWeight = FontWeightBold)
-                        Spacer(Modifier.weight(1f))
-                        Text(place.city ?: "", style = MaterialTheme.typography.labelSmall)
-                    }
-                    place.dish?.let { Text("推荐：$it", style = MaterialTheme.typography.bodySmall) }
-                    place.how?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
-                    if (place.status == "pending") {
-                        Text(
-                            "找到 ${place.candidates.size} 个同名位置，待确认",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.tertiary,
-                        )
-                    }
-                }
-            }
-        }
+    Column(modifier.fillMaxSize().background(Island.Cream)) {
+        IslandTopBar(title = "", onClose = onClose)
+        Spacer(Modifier.weight(0.6f))
+        Image(
+            painterResource(R.drawable.island_hero),
+            contentDescription = null,
+            modifier = Modifier
+                .align(Alignment.CenterHorizontally)
+                .width(230.dp)
+                .graphicsLayer {
+                    translationY = -10.dp.toPx() * bob
+                    rotationZ = (bob - 0.5f) * 3f
+                },
+        )
+        Spacer(Modifier.height(28.dp))
         Text(
-            "共 ${result.places.size} 个地点（完整结果页在 T2.4.7）",
-            style = MaterialTheme.typography.labelSmall,
+            if (isScreenshot) "小岛在看截图…" else "小岛在读这篇笔记…",
+            style = MaterialTheme.typography.headlineSmall,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Spacer(Modifier.height(24.dp))
+        Column(
+            Modifier.align(Alignment.CenterHorizontally),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            val current = (round / 2).coerceAtMost(POLL_STEPS.lastIndex)
+            POLL_STEPS.forEachIndexed { i, step ->
+                StepLine(step, done = i < current, active = i == current)
+            }
+        }
+        Spacer(Modifier.weight(1f))
+    }
+}
+
+@Composable
+private fun StepLine(text: String, done: Boolean, active: Boolean) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(
+            Modifier
+                .size(22.dp)
+                .clip(CircleShape)
+                .background(
+                    when {
+                        done -> Island.MountainLight
+                        active -> Island.Sun
+                        else -> Island.CreamDeep
+                    },
+                ),
+            contentAlignment = Alignment.Center,
+        ) { if (done) CheckMark(Modifier.size(12.dp)) }
+        Spacer(Modifier.width(12.dp))
+        Text(
+            text,
+            style = MaterialTheme.typography.bodyLarge,
+            color = if (done || active) Island.Ink else Island.InkFaint,
         )
     }
 }
-
-private val FontWeightBold = androidx.compose.ui.text.font.FontWeight.Bold

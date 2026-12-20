@@ -1,120 +1,177 @@
 package com.shiguangdao.app.savelink
 
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.PickVisualMediaRequest
-import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
+import com.shiguangdao.app.demo.DemoTyper
+import kotlinx.coroutines.delay
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.shiguangdao.app.R
+import com.shiguangdao.app.recognize.CheckMark
+import com.shiguangdao.app.recognize.IslandCard
+import com.shiguangdao.app.recognize.IslandTopBar
+import com.shiguangdao.app.recognize.PhotoIcon
+import com.shiguangdao.app.recognize.PillButton
+import com.shiguangdao.app.recognize.SoftPillButton
+import com.shiguangdao.app.ui.theme.Island
 import com.shiguangdao.shared.XhsLink
 
 /**
- * 存链接页（T2.3.1）。
- * 粘贴入口：标准输入框 + 系统粘贴菜单（四厂商 SecurityPasteView 粘贴控件在 T2.8.2 真机轮次适配）；
- * 截图选择：系统照片选择器 PickMultipleVisualMedia(9)，上限 9 张由系统选择器强制（F1-R7）。
- * 「识别」提交在 T2.3.3 接轮询（当前 mock）。
+ * 从粘贴的文字里取小红书短链。
+ * 剪贴板入口走 XhsLink.extract（要求带“小红书”三个字）；这里是用户自己粘贴，光一条短链也认。
  */
+internal fun pickShortLink(text: String): String? {
+    val raw = XhsLink.extract(text) ?: SHORT_LINK.find(text)?.value ?: return null
+    return if (raw.startsWith("http")) raw else "https://$raw"
+}
+
+private val SHORT_LINK = Regex("""(?:https?://)?xhslink\.(?:com|cn)/[a-z]/[A-Za-z0-9]+""")
+
+/** 输入页：粘贴链接、可选一句留言、选截图 */
 @Composable
 fun SaveLinkScreen(
-    initialText: String? = null,
-    onRecognize: (kind: SaveKind, link: String?, imageCount: Int) -> Unit,
+    text: String,
+    onText: (String) -> Unit,
+    wish: String,
+    onWish: (String) -> Unit,
+    onRead: (link: String) -> Unit,
+    onPickScreenshots: () -> Unit,
+    onClose: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    var text by remember { mutableStateOf(initialText ?: "") }
-    var imageCount by remember { mutableStateOf(0) }
-
-    val link = XhsLink.extract(text)
-    val canRecognize = link != null || imageCount > 0
-
-    val pickImages = rememberLauncherForActivityResult(
-        ActivityResultContracts.PickMultipleVisualMedia(maxItems = 9),
-    ) { uris -> imageCount = uris.size }
-
+    val link = pickShortLink(text)
     Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        modifier
+            .fillMaxSize()
+            .background(Island.Cream)
+            .imePadding(),
     ) {
-        Text("存链接", style = MaterialTheme.typography.headlineSmall)
-
-        OutlinedTextField(
-            value = text,
-            onValueChange = { text = it },
-            modifier = Modifier.fillMaxWidth(),
-            placeholder = { Text("粘贴小红书分享文字（标题 + 链接）") },
-            shape = RoundedCornerShape(14.dp),
-            minLines = 2,
-        )
-
-        if (text.isNotBlank() && link == null) {
-            Text(
-                "没认出小红书链接：复制的文字要带「小红书」和短链",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.error,
+        IslandTopBar(title = "存一个想去的地方", onClose = onClose)
+        Column(
+            Modifier
+                .weight(1f)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 18.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            IslandCard(Modifier.fillMaxWidth()) {
+                Field(text, onText, placeholder = "粘贴小红书链接", minHeight = 110)
+                if (link != null && text.trim() != link) {
+                    Spacer(Modifier.height(10.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        CheckMark(color = Island.InkSoft)
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            link.removePrefix("https://").removePrefix("http://"),
+                            style = MaterialTheme.typography.bodySmall,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+                Spacer(Modifier.height(12.dp))
+                Field(wish, onWish, placeholder = "想说一句？（比如：想去看日落）", minHeight = 0)
+            }
+            Image(
+                painterResource(R.drawable.island_hero),
+                contentDescription = null,
+                modifier = Modifier
+                    .align(Alignment.CenterHorizontally)
+                    .padding(top = 36.dp)
+                    .width(190.dp),
             )
         }
-
-        OutlinedButton(
-            onClick = {
-                pickImages.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-            },
-            modifier = Modifier.fillMaxWidth(),
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 18.dp, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Text(if (imageCount == 0) "＋ 选截图（最多 9 张）" else "已选 $imageCount 张截图，点我重选")
+            PillButton("读一读", onClick = { link?.let(onRead) }, enabled = link != null, modifier = Modifier.fillMaxWidth())
+            SoftPillButton("选截图", onPickScreenshots, Modifier.fillMaxWidth(), icon = { PhotoIcon() })
         }
-
-        Spacer(Modifier.height(4.dp))
-
-        Button(
-            onClick = {
-                if (link != null) {
-                    onRecognize(SaveKind.LINK, link, 0)
-                } else if (imageCount > 0) {
-                    onRecognize(SaveKind.SCREENSHOT, null, imageCount)
-                }
-            },
-            enabled = canRecognize,
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Text(if (link != null) "识别这篇笔记" else "识别 $imageCount 张截图")
-        }
-
-        HintCard()
     }
 }
 
-enum class SaveKind { LINK, SCREENSHOT }
-
 @Composable
-private fun HintCard() {
-    Surface(
-        shape = RoundedCornerShape(14.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant,
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Text(
-            text = "识别免费，不扣旅行币。\n" +
-                "只存提取出的地点、拍法和特色菜，不存笔记原文和图片。",
-            style = MaterialTheme.typography.bodySmall,
-            modifier = Modifier.padding(12.dp),
-        )
+private fun Field(value: String, onValue: (String) -> Unit, placeholder: String, minHeight: Int, singleLine: Boolean = false) {
+    val style = MaterialTheme.typography.bodyLarge
+    // 外部改了文字（录演示逐字打入）时光标跟到末尾
+    var field by remember { mutableStateOf(TextFieldValue(value, TextRange(value.length))) }
+    if (field.text != value) field = TextFieldValue(value, TextRange(value.length))
+    var focused by remember { mutableStateOf(false) }
+    val latest by rememberUpdatedState(value)
+    val emit by rememberUpdatedState(onValue)
+    if (focused) {
+        LaunchedEffect(Unit) {
+            DemoTyper.text.collect { s ->
+                var cur = latest
+                var i = 0
+                while (i < s.length) {
+                    val n = Character.charCount(s.codePointAt(i))
+                    cur += s.substring(i, i + n)
+                    emit(cur)
+                    i += n
+                    delay(90)
+                }
+            }
+        }
     }
+    BasicTextField(
+        value = field,
+        onValueChange = {
+            field = it
+            if (it.text != value) onValue(it.text)
+        },
+        textStyle = style,
+        singleLine = singleLine,
+        cursorBrush = SolidColor(Island.Ink),
+        modifier = Modifier.fillMaxWidth().onFocusChanged { focused = it.isFocused },
+        decorationBox = { inner ->
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = minHeight.dp)
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(Island.CreamDeep)
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
+            ) {
+                if (value.isEmpty()) Text(placeholder, style = style, color = Island.InkFaint)
+                inner()
+            }
+        },
+    )
 }
