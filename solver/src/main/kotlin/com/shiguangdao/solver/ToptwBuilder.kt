@@ -58,6 +58,10 @@ class ToptwInstance(
     val travelWalkMeters: Array<IntArray>,
     /** R5 排前过滤的点（原因 SEASON，技术文档 6.3） */
     val seasonFiltered: List<Long>,
+    /** R4 余量：轻松 75%、其余 85%（技术文档 6.1，Buehler 1994） */
+    val fillRatio: Double,
+    /** [dayIdx] 当天结束时间上限 = 当天开始 + 预算时长 × 余量（R4） */
+    val endCaps: IntArray,
     val granularity: Int = SolverConfig.TIME_GRANULARITY_MINUTES,
 )
 
@@ -126,12 +130,25 @@ object ToptwBuilder {
             }
         }
 
+        // R4 余量：每天排满不超过预算的 85%（轻松 75%），从当天开始时间起算
+        val fillRatio = if (request.pace == com.shiguangdao.shared.Pace.EASY) {
+            SolverConfig.FILL_RATIO_EASY
+        } else {
+            SolverConfig.FILL_RATIO
+        }
+        val endCaps = IntArray(days.size) { i ->
+            val d = days[i]
+            d.startMinutes + ((d.budget.last - d.budget.first) * fillRatio).toInt()
+        }
+
         return ToptwInstance(
             days = days,
             nodes = nodes,
             travelMinutes = travelMinutes,
             travelWalkMeters = travelWalkMeters,
             seasonFiltered = seasonFiltered,
+            fillRatio = fillRatio,
+            endCaps = endCaps,
             granularity = g,
         )
     }

@@ -19,7 +19,7 @@ data class CandidateSpot(
 )
 
 /** 点间一段路程：分钟数 + 步行米数（驾车段 walkMeters=0；步数只累计步行，技术文档 6.1） */
-data class Leg(val minutes: Int, val walkMeters: Int)
+data class Leg(val minutes: Int, val walkMeters: Int, val mode: String = "walk")
 
 /** 路程矩阵（高德距离测量由 server 侧转换后传入；仅本次请求内存使用，不落库，技术文档 6.6） */
 class TravelMatrix(private val legs: Map<Long, Map<Long, Leg>>) {
@@ -52,4 +52,7 @@ data class SolveResult(
 /** 排程器接口（T3.1.2 由 ILS 实现：插入 → 扰动 → 停机，限时 2 秒；改程暖启动限时 1 秒） */
 interface TripSolver {
     fun solve(request: SolveRequest): SolveResult
+
+    /** 改程：用旧解暖启动重跑（F4-R16，限时 1 秒），结果不差于旧解 */
+    fun solveWarm(request: SolveRequest, previous: SolveResult): SolveResult
 }
