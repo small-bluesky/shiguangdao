@@ -66,9 +66,11 @@ fun SaveLinkFlow(
     fun start(req: RecognitionSubmit) {
         lastSubmit = req
         screenshotMode = req.kind == "screenshot"
+        // 链接识别带上整段分享文字（标题在里面）；截图识别不带
+        val shareText = if (req.kind == "link") text.trim().takeIf { it.isNotEmpty() } else null
         job?.cancel()
         job = scope.launch {
-            RecognizeFlow.run(req) { s ->
+            RecognizeFlow.run(req, shareText) { s ->
                 if (s is RecognizeUiState.Done) choices = defaultChoices(s.result)
                 state = s
             }

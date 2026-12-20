@@ -2,10 +2,12 @@ package com.shiguangdao.app.recognize
 
 import com.shiguangdao.app.api.ApiError
 import com.shiguangdao.app.api.IslandApi
+import com.shiguangdao.shared.RecognitionAccepted
 import com.shiguangdao.shared.RecognitionResult
 import com.shiguangdao.shared.RecognitionSubmit
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
+import kotlinx.serialization.Serializable
 
 /**
  * 存链接的识别流程状态：输入 → 小岛在读 → 结果（或读不全）→ 存好了。
@@ -35,16 +37,37 @@ private const val POLL_INTERVAL_MS = 1_500L
 /** 连续几次网络失败才算真失败（模拟器网络偶尔抖一下） */
 private const val MAX_POLL_ERRORS = 4
 
+/**
+ * 提交体：shared 的 RecognitionSubmit 加上 shareText（复制的整段分享文字）。
+ * 小红书风控时服务端读不到正文，靠分享文字里的标题抽地点；shared 契约补上这个字段后换回 RecognitionSubmit。
+ */
+@Serializable
+internal data class RecognitionSubmitBody(
+    val kind: String,
+    val shortUrl: String? = null,
+    val imageCount: Int = 0,
+    val partialOf: Long? = null,
+    val images: List<String> = emptyList(),
+    val wish: String? = null,
+    val shareText: String? = null,
+)
+
+private suspend fun submit(req: RecognitionSubmit, shareText: String?): RecognitionAccepted =
+    IslandApi.post(
+        "/v1/recognitions",
+        RecognitionSubmitBody(req.kind, req.shortUrl, req.imageCount, req.partialOf, req.images, req.wish, shareText),
+    )
+
 object RecognizeFlow {
 
     /**
      * 提交识别并轮询到 done / failed。
      * 轮询自己服务端的识别结果，不直接碰小红书（服务端负责读笔记）。
      */
-    suspend fun run(req: RecognitionSubmit, onState: (RecognizeUiState) -> Unit) {
+    suspend fun run(req: RecognitionSubmit, shareText: String?, onState: (RecognizeUiState) -> Unit) {
         try {
             onState(RecognizeUiState.Reading(null, 0))
-            val accepted = IslandApi.submitRecognition(req)
+            val accepted = submit(req, shareText)
             val id = accepted.recognitionId
             var round = 0
             var errors = 0
