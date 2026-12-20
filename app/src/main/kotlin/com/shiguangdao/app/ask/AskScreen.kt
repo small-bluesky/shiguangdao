@@ -91,7 +91,7 @@ class AskHolder(
     val focusInput: Boolean,
     /** 从行程页“旅途中”进来时带行程 id；请求会附上当前时间和位置 */
     val tripId: Long? = null,
-    private val locate: () -> Pair<Double, Double>? = { null },
+    private val locate: suspend () -> Pair<Double, Double>? = { null },
 ) {
     val messages = mutableStateListOf<AskMsg>()
     var input by mutableStateOf(if (autoSend) "" else initialText.orEmpty())

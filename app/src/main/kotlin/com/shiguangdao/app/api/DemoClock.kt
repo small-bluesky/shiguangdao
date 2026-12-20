@@ -3,7 +3,16 @@ package com.shiguangdao.app.api
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
+import android.location.Location
+import android.location.LocationListener
 import android.location.LocationManager
+import android.os.Build
+import android.os.Bundle
+import android.os.CancellationSignal
+import android.os.Looper
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.coroutines.resume
 import androidx.core.content.ContextCompat
 import com.shiguangdao.app.BuildConfig
 import java.time.LocalDateTime
@@ -33,17 +42,58 @@ object DemoClock {
 }
 
 /** 当前位置：LocationManager 的 lastKnownLocation（GPS 优先，其次 network）；没权限或没定位返回 null */
+/**
+ * 当前位置：先看系统缓存的最后位置；没有就现取一次（最多等 4 秒）。
+ * 只用 ACCESS_COARSE/FINE_LOCATION，没授权返回 null。返回 经度 to 纬度。
+ */
 object DeviceLocation {
+    private fun granted(context: Context): Boolean =
+        ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
+            ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+
+    private val providers = listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)
+
     fun last(context: Context): Pair<Double, Double>? {
-        val fine = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
-        val coarse = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
-        if (!fine && !coarse) return null
+        if (!granted(context)) return null
         val lm = context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
-        val providers = listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)
         for (p in providers) {
             val loc = try { lm.getLastKnownLocation(p) } catch (_: SecurityException) { null } catch (_: IllegalArgumentException) { null }
             if (loc != null) return loc.longitude to loc.latitude
         }
         return null
+    }
+
+    suspend fun current(context: Context): Pair<Double, Double>? {
+        last(context)?.let { return it }
+        if (!granted(context)) return null
+        val lm = context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
+        val provider = providers.firstOrNull { runCatching { lm.isProviderEnabled(it) }.getOrDefault(false) } ?: return null
+        return withTimeoutOrNull(4000) {
+            suspendCancellableCoroutine { cont ->
+                try {
+                    if (Build.VERSION.SDK_INT >= 30) {
+                        val cancel = CancellationSignal()
+                        cont.invokeOnCancellation { cancel.cancel() }
+                        lm.getCurrentLocation(provider, cancel, context.mainExecutor) { loc ->
+                            if (cont.isActive) cont.resume(loc?.let { it.longitude to it.latitude })
+                        }
+                    } else {
+                        val listener = object : LocationListener {
+                            override fun onLocationChanged(loc: Location) {
+                                if (cont.isActive) cont.resume(loc.longitude to loc.latitude)
+                            }
+                            @Deprecated("API < 29") override fun onStatusChanged(p: String?, s: Int, e: Bundle?) {}
+                            override fun onProviderEnabled(p: String) {}
+                            override fun onProviderDisabled(p: String) {}
+                        }
+                        cont.invokeOnCancellation { lm.removeUpdates(listener) }
+                        @Suppress("DEPRECATION")
+                        lm.requestSingleUpdate(provider, listener, Looper.getMainLooper())
+                    }
+                } catch (_: SecurityException) {
+                    if (cont.isActive) cont.resume(null)
+                }
+            }
+        }
     }
 }

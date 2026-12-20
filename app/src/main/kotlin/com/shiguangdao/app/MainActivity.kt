@@ -308,7 +308,7 @@ private fun MainShell(session: DemoSession, sharedText: MutableState<String?>) {
                     val appCtx = context.applicationContext
                     push(
                         Route.Ask(
-                            AskHolder(null, autoSend = false, focusInput = true, tripId = top.holder.tripId, locate = { DeviceLocation.last(appCtx) }),
+                            AskHolder(null, autoSend = false, focusInput = true, tripId = top.holder.tripId, locate = { DeviceLocation.current(appCtx) }),
                             fromTrip = top.holder,
                         ),
                     )
