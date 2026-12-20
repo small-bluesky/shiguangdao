@@ -47,6 +47,7 @@ class ToptwBuilderTest {
         startDate: LocalDate = winterSolstice,
         arriveMinutes: Int = 540,
         stepCapOverride: Int? = null,
+        dayStartMinutes: Int? = null,
     ): SolveRequest = SolveRequest(
         days = days,
         pace = pace,
@@ -55,6 +56,7 @@ class ToptwBuilderTest {
         candidates = candidates.toList(),
         travel = TravelMatrix.EMPTY,
         stepCapOverride = stepCapOverride,
+        dayStartMinutes = dayStartMinutes,
     )
 
     // ---- 模型实例构建 ----
@@ -103,6 +105,22 @@ class ToptwBuilderTest {
             request(CandidateSpot(spot(1, SpotKind.PLAY), WantOwner.ME), arriveMinutes = 500),
         )
         assertEquals(540, early.days[0].startMinutes)
+    }
+
+    @Test
+    fun `记忆出发时间推迟每天开始且不早于预算起点`() {
+        val c = CandidateSpot(spot(1, SpotKind.PLAY), WantOwner.ME)
+        val late = ToptwBuilder.build(request(c, days = 2, arriveMinutes = 0, dayStartMinutes = 600))
+        assertEquals(listOf(600, 600), late.days.map { it.startMinutes })
+        // 记忆早于预算起点（8:00 < 9:00）时仍按预算起点
+        val early = ToptwBuilder.build(request(c, days = 2, arriveMinutes = 0, dayStartMinutes = 480))
+        assertEquals(listOf(540, 540), early.days.map { it.startMinutes })
+        // 不传时保持原行为
+        val none = ToptwBuilder.build(request(c, days = 2, arriveMinutes = 0))
+        assertEquals(listOf(540, 540), none.days.map { it.startMinutes })
+        // 第 1 天到达更晚时取到达时间
+        val arrive = ToptwBuilder.build(request(c, days = 2, arriveMinutes = 690, dayStartMinutes = 600))
+        assertEquals(listOf(690, 600), arrive.days.map { it.startMinutes })
     }
 
     @Test

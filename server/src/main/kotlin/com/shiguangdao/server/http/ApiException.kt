@@ -42,7 +42,14 @@ fun Application.installErrorMapping() {
         exception<ApiException> { call, cause ->
             call.respond(cause.status, mapOf("code" to cause.code, "message" to cause.message))
         }
-        exception<Throwable> { call, _ ->
+        exception<com.shiguangdao.server.llm.Qwen.LlmError> { call, _ ->
+            call.respond(HttpStatusCode.ServiceUnavailable, mapOf("code" to "LLM_UNAVAILABLE", "message" to "小岛这会儿没反应，再试一次"))
+        }
+        exception<io.ktor.server.plugins.BadRequestException> { call, _ ->
+            call.respond(HttpStatusCode.BadRequest, mapOf("code" to "BAD_REQUEST", "message" to "请求格式不对"))
+        }
+        exception<Throwable> { call, cause ->
+            call.application.environment.log.warn("未处理的异常", cause)
             call.respond(
                 HttpStatusCode.InternalServerError,
                 mapOf("code" to "INTERNAL_ERROR", "message" to "服务开小差了，稍后再试"),

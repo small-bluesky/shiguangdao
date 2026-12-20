@@ -88,6 +88,7 @@ object ToptwBuilder {
         // F4-R9：记忆 step_cap 与默认档取更严
         val stepCap = minOf(defaultStepCap, request.stepCapOverride ?: defaultStepCap)
 
+        val dayStart = request.dayStartMinutes?.let { maxOf(it, budget.first) } ?: budget.first
         val days = (1..request.days).map { d ->
             val date = request.startDate.plusDays((d - 1).toLong())
             ToptwDay(
@@ -95,9 +96,9 @@ object ToptwBuilder {
                 date = date,
                 budget = budget,
                 startMinutes = if (d == 1) {
-                    maxOf(request.arriveMinutes, budget.first)
+                    maxOf(request.arriveMinutes, dayStart)
                 } else {
-                    budget.first
+                    dayStart
                 },
                 stepCap = stepCap,
                 sunsetMinutes = citySunset(request.candidates, date),

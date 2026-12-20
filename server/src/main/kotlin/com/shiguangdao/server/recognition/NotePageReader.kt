@@ -25,6 +25,8 @@ import io.ktor.http.isSuccess
  */
 class NotePageReader(
     private val http: HttpClient = defaultHttpClient(),
+    /** 每次对外请求前调用（演示与种子数据走 [XhsGate]：记日志、限 26 次、间隔 3 秒）；抛异常即不发 */
+    private val beforeRequest: suspend (String) -> Unit = {},
 ) {
 
     data class ReadResult(
@@ -46,10 +48,12 @@ class NotePageReader(
     private suspend fun readInternal(shortUrl: String): NotePageParser.ParsedNote {
         // 短链统一 http（实测依据见类注释）
         val url = shortUrl.replace(Regex("^https://"), "http://")
+        beforeRequest(url)
         val redirect = http.get(url) {}
         val location = redirect.headers[HttpHeaders.Location]
             ?: return partialOf(null)
         val noteId = NotePageParser.extractNoteId(location) ?: ""
+        beforeRequest(location)
         val page = http.get(location) {
             header(HttpHeaders.UserAgent, UA)
         }
