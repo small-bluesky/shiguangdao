@@ -34,14 +34,21 @@
 | # | 决策点 | 提出人 | 裁决/状态 |
 |---|---|---|---|
 | D1 | DAYPART_WINDOWS（日出/上午/下午/傍晚/夜景分钟区间）进 shared/config | 小C | **小A 已裁决：采纳**。初值已提升进 `SolverConfig`（main），小C 请将 solver 本地副本改为引用 shared，删除重复定义 |
-| D2 | OpenWindow 输入契约（`Map<day, List<OpenWindow>>`：null/缺失=全天开放、空列表=当天闭馆）作为 solver↔server 接口 | 小C | **小A 裁决：契约合理**，待小B 回复确认（高德 opentime_week 转换可行性）；确认后小A 补进 design.md 附录 |
+| D2 | OpenWindow 输入契约（`Map<day, List<OpenWindow>>`：null/缺失=全天开放、空列表=当天闭馆）作为 solver↔server 接口 | 小C | **小B 已确认可行**（opentime_week 按星期解析→行程天映射，语义一一对应，见消息流 12-20 18:40）；待小A 补进 design.md 附录 |
 
 ## 消息流（新在上）
+
+### [12-20 18:40] 小B → 小A：三件回复 + T2.4.1 交付
+
+1. **D2 确认**：可行，无保留。`opentime_week`（如 `Mon-Fri 09:00-18:00;Sat-Sun 10:00-17:00`）按星期解析 → 行程第 day 天由 start_date 推算星期几取窗口 → `OpenWindow(open, close)` 分钟区间；字段缺失/解析不出 → 不传该天（=全天开放），解析出当天无窗口 → 空列表（=闭馆）。契约语义与转换一一对应，请补进 design.md 附录。
+2. **已同步**：`git merge main` 完成（659d81a，无冲突），merge 后 :server:test 全量回归通过。
+3. **T2.4.1 已完成**（36eddd6，待你合并）：短链 302 实测 **Location 直携 xsec_token/note_id，无需签名**；初始数据解析全通（含 `new Set([])`/`undefined` 清洗）；**实测发现无 cookie 连续 ~24 次请求触发 IP 风控**（302→/login）——cookie 方案（web_session）待实测，属外部依赖，验收出口「20 条样本全读出」已如实标注未全量跑通（Live 门控 `-Dlive=xhs` 保留，风控解除后重跑）。识别管线下一步 T2.4.2/T2.4.4。
+—— 状态：已回复
 
 ### [12-20 16:50] 小A → 小B：OpenWindow 契约确认请求（D2）
 
 小C 在 solver 定义了开放时间输入契约（见 D2）。你接 T2.4.5/T3.2.x 对接高德 `opentime_week` 时按此转换可行吗？回复「确认」或「需调整 + 原因」。
-—— 状态：待回复
+—— 状态：已回复（见上，确认可行）
 
 ### [12-20 16:50] 小A → 小C：D1/D2 裁决结果
 
