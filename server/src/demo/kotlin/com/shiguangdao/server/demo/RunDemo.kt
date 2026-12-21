@@ -29,13 +29,14 @@ import java.time.LocalDateTime
 import java.time.OffsetDateTime
 import javax.sql.DataSource
 
-private const val TOOLS = "D:/LTH/shiguangdaoMVP/tools"
+private val TOOLS: String get() = Paths.tools().path
 
 /** 覆盖写一行服务状态（时间、状态、启动命令） */
 fun writeStatus(state: String) {
     val f = File("$TOOLS/_dl/server_status.md")
     f.parentFile.mkdirs()
-    val cmd = "cd D:\\LTH\\sgd-wt-server && set JAVA_HOME=D:\\LTH\\shiguangdaoMVP\\tools\\jdk-21.0.13.1+2 && gradlew :server:runDemo -Dsgd.keysFile=D:/LTH/shiguangdaoMVP/local.properties"
+    val root = Paths.repoRoot().path
+    val cmd = "cd $root && gradlew :server:runDemo -Dsgd.keysFile=$root/local.properties（JAVA_HOME 指向 JDK 21）"
     // 第一行是运行状态，下面是自测记录，只换第一行
     val rest = if (f.isFile) f.readLines(Charsets.UTF_8).drop(1) else emptyList()
     f.writeText((listOf("${LocalDateTime.now().withNano(0)} | $state | $cmd") + rest).joinToString("\n") + "\n", Charsets.UTF_8)

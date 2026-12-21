@@ -4,6 +4,7 @@ import kotlinx.serialization.Serializable
 import java.io.File
 
 import com.shiguangdao.server.config.Keys
+import com.shiguangdao.server.config.Paths
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.cio.CIO
 import io.ktor.client.plugins.HttpTimeout
@@ -68,7 +69,7 @@ object Amap {
     @Volatile private var lastCall = 0L
     private const val MIN_GAP_MS = 350L
 
-    private val diskFile: File get() = File(System.getProperty("sgd.amapCache") ?: "D:/LTH/shiguangdaoMVP/tools/amap_cache.json")
+    private val diskFile: File get() = File(System.getProperty("sgd.amapCache") ?: File(Paths.tools(), "amap_cache.json").path)
     private val placeCache = ConcurrentHashMap<String, List<AmapPoi>>()
     private val legCache = ConcurrentHashMap<String, AmapLeg>()
 
@@ -127,7 +128,7 @@ object Amap {
             ?: Regex("""^(北京市|上海市|天津市|重庆市)""").find(district)?.value ?: region
     }
 
-    private val sdkFile: File get() = File(System.getProperty("sgd.amapSdkCache") ?: "D:/LTH/shiguangdaoMVP/tools/amap_sdk_cache.json")
+    private val sdkFile: File get() = File(System.getProperty("sgd.amapSdkCache") ?: File(Paths.tools(), "amap_sdk_cache.json").path)
     @Volatile private var sdkStamp = -1L
     @Volatile private var sdkCache: Map<String, List<AmapPoi>> = emptyMap()
 

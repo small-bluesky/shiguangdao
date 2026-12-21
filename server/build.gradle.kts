@@ -44,6 +44,7 @@ tasks.withType<Test> {
     useJUnitPlatform()
     // 手动实测门控透传：./gradlew :server:test -Dlive=xhs（NotePageReaderLiveTest）
     systemProperty("live", System.getProperty("live") ?: "")
+    systemProperty("sgd.tools", rootProject.file("tools").path)
 }
 // ---- 演示：单独的 demo source set（内嵌 PG 走 zonky，只在演示启动器里用；生产 main 不变）----
 val demo: SourceSet by sourceSets.creating {

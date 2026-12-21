@@ -30,13 +30,16 @@ object Keys {
 object Paths {
     fun repoRoot(): File = File(System.getProperty("sgd.repoRoot") ?: System.getProperty("user.dir"))
 
+    /** 本地工具与缓存目录（不入库）：系统属性 sgd.tools，缺省为仓库根下的 tools */
+    fun tools(): File = File(System.getProperty("sgd.tools") ?: File(repoRoot(), "tools").path)
+
     /** 笔记正文缓存（浏览器读到后写入；tools 不入库） */
-    fun xhsCache(): File = File(System.getProperty("sgd.xhsCache") ?: "D:/LTH/shiguangdaoMVP/tools/xhs_cache")
+    fun xhsCache(): File = File(System.getProperty("sgd.xhsCache") ?: File(tools(), "xhs_cache").path)
 
     fun seedFile(): File = File(System.getProperty("sgd.seedFile")
         ?: File(repoRoot(), "server/src/main/resources/demo/seed.json").path)
 
     /** 小红书请求日志（今晚全员共用的 26 次额度） */
     fun xhsLog(): File = File(System.getProperty("sgd.xhsLog")
-        ?: "D:/LTH/shiguangdaoMVP/tools/_dl/xhs_requests.log")
+        ?: File(tools(), "_dl/xhs_requests.log").path)
 }
