@@ -1,0 +1,13 @@
+# Copy to local.properties. Use forward slashes on Windows.
+# Uncomment sdk.dir or set ANDROID_HOME.
+# sdk.dir=C:/Android/Sdk
+
+# Android emulator -> host computer running :server:runDemo
+API_BASE_URL=http://10.0.2.2:8080
+
+# Android map SDK. Register com.shiguangdao.app with your debug signing SHA-1.
+AMAP_ANDROID_KEY=
+
+# Server only. Environment variables take precedence over this file.
+DASHSCOPE_API_KEY=
+AMAP_WEB_KEY=

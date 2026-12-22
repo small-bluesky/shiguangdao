@@ -1,0 +1,1424 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>拾光岛 · 原型 v2.2（MVP）</title>
+<style>
+:root{
+  --ink:#1F2A2E;--sub:#5F6B70;--mute:#98A3A8;--line:#E7ECEA;--bg:#F4F6F5;
+  --me:#FF7A59;--ta:#0EA5A4;--both:#E0457B;
+  --warn:#B45309;--warnbg:#FFF4DC;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;background:#E6EAE8;color:var(--ink);-webkit-font-smoothing:antialiased}
+button{font-family:inherit;cursor:pointer}
+.stage{min-height:100vh;display:flex;justify-content:center;align-items:flex-start;gap:28px;padding:28px 16px}
+.phone{width:390px;height:844px;background:var(--bg);border-radius:44px;position:relative;overflow:hidden;box-shadow:0 0 0 10px #15191a,0 30px 60px rgba(0,0,0,.25);flex:none}
+.status{height:44px;display:flex;justify-content:space-between;align-items:center;padding:0 30px;font-size:15px;font-weight:600;position:absolute;top:0;left:0;right:0;z-index:30;pointer-events:none}
+#view{position:absolute;inset:0}
+
+/* 通用 */
+.tabpg{position:absolute;top:44px;left:0;right:0;bottom:83px;overflow-y:auto;padding-bottom:20px}
+.pg{position:absolute;inset:0;background:var(--bg);display:flex;flex-direction:column}
+.pg-h{height:52px;margin-top:44px;display:flex;align-items:center;padding:0 10px;gap:4px;flex:none}
+.pg-ht{display:flex;flex-direction:column;line-height:1.3}
+.pg-ht b{font-size:16px}.pg-ht span{font-size:12px;color:var(--sub)}
+.pg-b{flex:1;overflow-y:auto}
+.back{width:36px;height:36px;border:0;background:none;font-size:22px;line-height:1;color:var(--ink)}
+.pad{padding:8px 16px 24px}
+.hd{display:flex;justify-content:space-between;align-items:center;padding:8px 18px 6px}
+.brand{font-size:22px;font-weight:700;letter-spacing:.5px}
+.hd-r{display:flex;align-items:center;gap:10px}
+.pair{display:flex}
+.av{width:28px;height:28px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:12px;color:#fff;font-weight:600;border:2px solid var(--bg)}
+.av.me{background:var(--me)}.av.ta{background:var(--ta);margin-left:-8px}
+.addbtn{border:0;background:var(--ink);color:#fff;font-size:13px;padding:8px 12px;border-radius:17px;font-weight:600;white-space:nowrap}
+.btn{border:0;background:var(--ink);color:#fff;font-size:15px;font-weight:600;padding:13px;border-radius:14px}
+.btn.full{width:100%;display:block}
+.btn.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.btn-s{border:1px solid var(--ink);background:#fff;color:var(--ink);font-size:13px;padding:6px 14px;border-radius:15px;font-weight:600;white-space:nowrap}
+.btn-s.dark{background:var(--ink);color:#fff}
+.x{border:0;background:none;color:var(--mute);font-size:20px;line-height:1;padding:0 2px}
+.lnk{border:0;background:none;color:#2563EB;font-size:13px;padding:0}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;flex:none}
+.tg{font-size:11px;padding:2px 6px;border-radius:5px;font-weight:600;flex:none;white-space:nowrap;font-style:normal}
+.tg-sea{background:#E7F0FF;color:#2F6FEB}.tg-pend{background:var(--warnbg);color:var(--warn)}
+.tg-vis{background:#EEF1F0;color:#6B777C}.tg-new{background:#EAF7EE;color:#15803D}
+.tg-both{background:#FDE8EF;color:#C2185B}
+.card{background:#fff;border-radius:14px;border:1px solid var(--line);padding:14px;margin:10px 16px}
+.card-t{font-size:12px;color:var(--sub);font-weight:600;margin-bottom:6px}
+.ai-t{display:inline-block;margin-left:6px;padding:0 5px;border-radius:4px;background:#EEF1F2;color:#7C8A90;font-size:10px;font-weight:500;vertical-align:1px}
+.feed-src{font-size:11px;color:#7C8A90;margin-right:auto}
+.card p{font-size:14.5px;line-height:1.6}
+.empty{text-align:center;color:var(--mute);font-size:13px;padding:24px}
+
+/* 出发页 */
+.clip{margin:10px 16px 0;background:#fff;border-radius:14px;padding:10px 10px 10px 12px;display:flex;align-items:center;gap:10px;border:1px solid #CFE7E6;box-shadow:0 4px 14px rgba(14,165,164,.10)}
+.clip-m{flex:1;min-width:0}
+.clip-m b{font-size:13.5px;display:block}
+.clip-m span{font-size:12px;color:var(--sub);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.trip{margin:10px 16px 4px;background:#fff;border-radius:18px;padding:16px;border:1px solid var(--line)}
+.tr-top{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--sub)}
+.tr-t{font-size:17px;font-weight:700;margin:6px 0 4px}
+.tr-s{font-size:13px;color:var(--sub);margin-bottom:6px;line-height:1.5}
+.tr-c{display:flex;align-items:center;padding:11px 0;border-top:1px solid var(--line);font-size:14px;cursor:pointer}
+.tr-c b{width:84px;flex:none;white-space:nowrap}
+.tr-c span{flex:1;color:var(--sub);font-size:13px}
+.tr-c i{font-style:normal;color:var(--mute)}
+.trip .btn{margin-top:10px}
+.sec-t{padding:18px 20px 4px;font-size:13px;color:var(--sub);font-weight:600}
+.rem{margin:8px 16px;background:#fff;border-radius:14px;padding:12px 14px;border:1px solid var(--line)}
+.rem-h{display:flex;align-items:flex-start;gap:8px}
+.rem-h .tg{margin-top:2px}
+.rem-t{font-size:15px;font-weight:600;flex:1;line-height:1.45}
+.rem-b{font-size:13px;color:var(--sub);line-height:1.6;margin:4px 0 10px}
+.rem-f{display:flex;justify-content:flex-end}
+.t-arch{background:#FFEDE6;color:#D9542F}.t-ta{background:#E0F5F4;color:#0B7C7B}
+.t-wx{background:#E7F0FF;color:#2F6FEB}.t-pend{background:var(--warnbg);color:var(--warn)}
+.t-old{background:#EEF1F0;color:#5F6B70}
+.pill{font-size:11.5px;padding:3px 8px;border-radius:10px;font-weight:600}
+.st-draft{background:#EEF1F0;color:#5F6B70}.st-sent{background:var(--warnbg);color:var(--warn)}.st-ok{background:#EAF7EE;color:#15803D}
+.cov{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-size:12px;font-weight:700;margin:8px 0 2px}
+.cv{display:inline-flex;align-items:center;gap:3px}
+.cv em{font-style:normal;margin-right:3px}
+.cv i{width:8px;height:8px;border-radius:50%;border:1.5px solid var(--c);box-sizing:border-box}
+.cv i.on{background:var(--c)}
+.cv small{font-size:11px;color:var(--mute)}
+.cv-n{color:var(--mute);font-weight:600;margin-left:auto}
+
+/* 地图 */
+.mapsvg{position:absolute;top:0;left:0;width:100%;height:100%}
+.tap{cursor:pointer}
+.ml{font-size:12px;font-weight:600;fill:#1F2A2E;paint-order:stroke;stroke:#fff;stroke-width:3px;stroke-linejoin:round}
+.ml-s{font-size:11px;font-weight:600;fill:#1F2A2E;paint-order:stroke;stroke:#fff;stroke-width:3px;stroke-linejoin:round}
+.ml-n{font-size:13px;font-weight:700;fill:#fff}
+.ml-h{font-size:9px;fill:#fff}
+.ml-go{font-size:11px;font-weight:600;fill:#4F46E5;paint-order:stroke;stroke:#EDF1EF;stroke-width:4px}
+.ml-w{font-size:11px;fill:#7FA6BD;letter-spacing:3px}
+.pin-t{font-size:11px;font-weight:700}
+.map-top{position:absolute;top:46px;left:0;right:0;padding:4px 12px 0;z-index:5}
+.mt-row{display:flex;gap:8px;align-items:center}
+.mt-back{width:38px;height:38px;border-radius:50%;border:0;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.12);font-size:22px;flex:none}
+.mt-title{flex:1;height:38px;background:#fff;border-radius:19px;box-shadow:0 2px 8px rgba(0,0,0,.10);display:flex;align-items:center;padding:0 14px;font-size:14px;font-weight:600;min-width:0;white-space:nowrap;overflow:hidden}
+.chips{display:flex;gap:6px;margin-top:8px;overflow-x:auto;padding-bottom:4px}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;border:0;background:#fff;border-radius:14px;padding:6px 11px;font-size:12.5px;box-shadow:0 1px 4px rgba(0,0,0,.10);color:var(--ink)}
+.chip.on{background:var(--ink);color:#fff}
+.sheet{position:absolute;left:0;right:0;bottom:83px;background:#fff;border-radius:20px 20px 0 0;box-shadow:0 -4px 20px rgba(0,0,0,.10);z-index:6;display:flex;flex-direction:column;transition:height .25s}
+.sheet.min{height:150px}.sheet.half{height:372px}.sheet.full{height:630px}
+.grab{height:22px;display:flex;justify-content:center;align-items:center;flex:none;cursor:pointer}
+.grab:before{content:'';width:38px;height:5px;border-radius:3px;background:#D9DFDD}
+.sh-body{flex:1;overflow-y:auto;padding:0 16px 14px}
+.sh-foot{flex:none;padding:10px 16px 12px;border-top:1px solid var(--line);background:#fff}
+.sh-row{display:flex;align-items:center;justify-content:space-between;margin:2px 0 8px}
+.sh-name{font-size:17px}
+.sh-t{font-size:12px;color:var(--sub);margin:4px 0 2px}
+.legend{font-size:11.5px;color:var(--sub);display:flex;align-items:center;gap:4px}
+.legend i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-left:6px}
+.ctx{display:flex;align-items:center;justify-content:space-between;background:#EEF0FF;color:#4F46E5;border-radius:10px;padding:8px 10px;font-size:13px;font-weight:600;margin:2px 0 8px}
+.crow{display:flex;align-items:center;padding:12px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.crow-n{font-size:15px;font-weight:600;width:64px;flex:none}
+.crow-s{flex:1;font-size:12.5px;color:var(--sub)}
+.crow-g{font-size:12px;color:var(--mute);flex:none}
+.srow{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.srow-m{flex:1;min-width:0}
+.srow-n{font-size:14.5px;font-weight:600}
+.srow-s{font-size:12px;color:var(--sub);margin-top:2px}
+.hrt{color:var(--both);font-size:12px}
+.planbar{display:flex;justify-content:space-between;align-items:center;background:#F1F3FF;border-radius:10px;padding:9px 12px;font-size:13px;margin-bottom:6px;cursor:pointer}
+.planbar span{color:#4F46E5;font-weight:600}
+.pl-sub{font-size:12.5px;color:var(--sub);margin-top:-4px}
+.sug{background:var(--warnbg);border-radius:12px;padding:12px;margin:8px 0}
+.sug-t{font-size:14px;font-weight:600}
+.sug-b{font-size:13px;color:#5B4A2A;line-height:1.6;margin:4px 0 8px}
+.sug-f{display:flex;justify-content:flex-end;gap:8px}
+.dayh{display:flex;align-items:center;gap:8px;margin:16px 0 2px;font-size:14px}
+.dayh i{font-style:normal;color:#fff;font-size:11px;font-weight:700;padding:2px 6px;border-radius:5px}
+.dayh span{font-size:12px;color:var(--sub)}
+.dayh span.over{color:#DC2626;font-weight:600}
+.day-start{font-size:12px;color:var(--mute);margin:2px 0 4px 38px}
+.seg-l{font-size:11.5px;color:var(--mute);margin:0 0 0 62px;padding:3px 0 3px 12px;border-left:2px dotted #D3DAD7}
+.pi{display:flex;gap:10px;align-items:flex-start;padding:7px 0;cursor:pointer}
+.pi-t{width:40px;font-size:12.5px;color:var(--sub);text-align:right;padding-top:3px;flex:none}
+.pi-n{width:22px;height:22px;border-radius:50%;color:#fff;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none}
+.pi-m{flex:1;min-width:0}
+.pi-name{font-size:14.5px;font-weight:600;display:flex;align-items:center;gap:6px}
+.pi-note{font-size:12px;color:var(--sub);margin-top:2px}
+.pi-warn{font-size:12px;color:var(--warn);margin-top:3px}
+.pi.out{padding-left:4px}
+.pc{margin-top:18px;border-top:1px solid var(--line);padding-top:12px}
+.pc-t{font-size:12px;color:var(--sub);font-weight:600;margin-bottom:4px}
+.foot-row{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px;color:var(--sub)}
+
+/* 对话 */
+.chat{padding:8px 14px 12px}
+.msg{display:flex;margin:9px 0;gap:8px;align-items:flex-start}
+.msg.me{justify-content:flex-end}
+.bub{max-width:80%;padding:9px 12px;font-size:14px;line-height:1.6}
+.msg.ai .bub{background:#fff;border:1px solid var(--line);border-radius:4px 16px 16px 16px}
+.msg.me .bub{background:var(--ink);color:#fff;border-radius:16px 4px 16px 16px}
+.ai-av{width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,var(--ta),var(--me));color:#fff;font-size:12px;display:flex;align-items:center;justify-content:center;flex:none;font-weight:700}
+.typing{display:flex;gap:4px;padding:13px 14px!important}
+.typing i{width:6px;height:6px;border-radius:50%;background:#B5BFC3;animation:bl 1s infinite}
+.typing i:nth-child(2){animation-delay:.2s}.typing i:nth-child(3){animation-delay:.4s}
+@keyframes bl{0%,100%{opacity:.3}50%{opacity:1}}
+.chat-in{flex:none;background:#fff;border-top:1px solid var(--line);padding:10px 12px 28px}
+.qr{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.qr button{border:1px solid var(--ink);background:#fff;border-radius:16px;padding:6px 12px;font-size:13px}
+.inrow{display:flex;gap:8px}
+.inrow input{flex:1;border:1px solid var(--line);border-radius:18px;padding:9px 14px;font-size:14px;outline:none;font-family:inherit;background:var(--bg);min-width:0}
+.inrow button{border:0;background:var(--ink);color:#fff;border-radius:18px;padding:0 14px;font-size:14px}
+.sumc{padding:12px 14px!important}
+.sc-t{font-weight:700;margin-bottom:6px}
+.sc-i{font-size:13.5px;display:flex;gap:6px;align-items:flex-start;margin:5px 0}
+.who{font-size:11px;padding:1px 6px;border-radius:5px;font-weight:600;flex:none;margin-top:2px}
+.w-both{background:#FDE8EF;color:#C2185B}.w-me{background:#FFEDE6;color:#D9542F}.w-ta{background:#E0F5F4;color:#0B7C7B}.w-fix{background:var(--warnbg);color:var(--warn)}
+.sc-c{margin-top:8px;font-weight:700;color:#15803D}
+.sc-n{font-size:12px;color:var(--sub);margin-top:2px}
+
+/* 点位 */
+.hero{height:220px;position:relative;display:flex;align-items:flex-end;justify-content:flex-end;padding:14px}
+.hero-ref{background:rgba(31,42,46,.72);color:#fff;font-size:12px;padding:6px 10px;border-radius:12px;cursor:pointer}
+.fback{position:absolute;top:50px;left:12px;width:36px;height:36px;border-radius:50%;border:0;background:rgba(255,255,255,.9);font-size:22px;z-index:3}
+.sp-main{padding:14px 18px 4px}
+.sp-main h1{font-size:22px}
+.sp-sub{font-size:13px;color:var(--sub);margin-top:4px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.own-row{display:flex;align-items:center;justify-content:space-between;margin-top:12px;padding:10px 12px;background:#fff;border-radius:12px;border:1px solid var(--line)}
+.ow{font-size:14px;font-weight:600}
+.ow-s{font-size:12.5px;color:var(--sub)}
+.warn-card{background:var(--warnbg);border-color:#F5DFA8}
+.warn-card b{font-size:14px}.warn-card p{font-size:13px;margin:4px 0 8px;color:#5B4A2A}
+.src-t{font-weight:600}.src-a{font-size:12.5px!important;color:var(--sub)}
+.bbar{flex:none;display:flex;gap:10px;padding:10px 16px 30px;background:#fff;border-top:1px solid var(--line)}
+.bbar .btn{flex:1;font-size:14.5px}
+.btn.off{background:#E5EAE8;color:var(--mute)}
+
+/* 存链接 */
+.tarea{width:100%;height:110px;border:1px solid var(--line);border-radius:12px;padding:12px;font-size:13.5px;line-height:1.6;font-family:inherit;resize:none;outline:none;background:#fff;color:var(--ink)}
+.srcs{display:flex;gap:8px;margin:10px 0 14px}
+.src{flex:1;border:1px solid var(--line);background:#fff;border-radius:10px;padding:9px 0;font-size:13px;color:var(--sub)}
+.src.on{border-color:var(--ink);color:var(--ink);font-weight:600}
+.howto{margin-top:18px;background:#fff;border-radius:12px;padding:12px 14px;border:1px solid var(--line);font-size:13px;color:var(--sub);line-height:1.7}
+.ht-t{font-weight:600;color:var(--ink);margin-top:4px}
+.howto ol{padding-left:18px}
+.parse{background:#fff;border-radius:14px;padding:18px;border:1px solid var(--line);margin-top:8px}
+.pr{display:flex;align-items:center;gap:10px;font-size:14px;padding:9px 0;color:var(--mute)}
+.pr i{width:20px;height:20px;border-radius:50%;border:2px solid #D3DAD7;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:11px;flex:none}
+.pr.on{color:var(--ink)}.pr.on i{border-color:var(--ta);border-top-color:transparent;animation:sp 1s linear infinite}
+.pr.ok{color:var(--ink)}.pr.ok i{background:var(--ta);border-color:var(--ta);color:#fff}
+@keyframes sp{to{transform:rotate(360deg)}}
+.note-card{background:#fff;border-radius:12px;padding:12px 14px;border:1px solid var(--line)}
+.nc-t{font-size:14px;font-weight:600;line-height:1.5}
+.nc-a{font-size:12px;color:var(--sub);margin-top:4px;display:flex;justify-content:space-between}
+.rs-t{font-size:13px;color:var(--sub);margin:16px 2px 6px}
+.rs-t b{color:var(--ink)}
+.sv-row{display:flex;align-items:center;gap:10px;background:#fff;border-radius:12px;padding:11px 12px;margin:7px 0;border:1px solid var(--line);cursor:pointer}
+.sv-row.dis{opacity:.55;cursor:default}
+.cb{width:20px;height:20px;border-radius:6px;border:2px solid #C9D2CF;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:12px;color:#fff;flex:none}
+.cb.on{background:var(--ink);border-color:var(--ink)}
+.sv-m{flex:1;min-width:0}
+.sv-n{font-size:14.5px;font-weight:600}
+.sv-s{font-size:12px;color:var(--sub);margin-top:2px;line-height:1.5}
+.add{display:block;margin:10px 2px}
+.sv-foot{flex:none;background:#fff;border-top:1px solid var(--line);padding:10px 16px 30px}
+.sv-as{font-size:12.5px;color:var(--sub);margin-bottom:8px}
+.done{text-align:center;padding-top:40px}
+.ok-c{width:56px;height:56px;border-radius:50%;background:var(--ta);color:#fff;font-size:28px;display:flex;align-items:center;justify-content:center;margin:0 auto 12px}
+.done h2{font-size:20px;margin-bottom:14px}
+.done-l{text-align:left;background:#fff;border-radius:14px;border:1px solid var(--line);padding:12px 14px 12px 30px;font-size:13.5px;line-height:1.9;margin-bottom:18px}
+.done .btn{margin-top:10px}
+
+/* 我的 */
+.couple{margin:8px 16px;background:#fff;border-radius:18px;padding:18px;border:1px solid var(--line);display:flex;align-items:center;gap:14px}
+.cp-av{display:flex;align-items:center}
+.cp-av .av{width:44px;height:44px;font-size:16px}
+.cp-av .av.ta{margin-left:-10px}
+.cp-n{font-size:17px;font-weight:700}
+.cp-s{font-size:12.5px;color:var(--sub);margin-top:3px}
+.grp{margin:12px 16px;background:#fff;border-radius:14px;border:1px solid var(--line);overflow:hidden}
+.grp-t{font-size:12px;color:var(--sub);font-weight:600;padding:12px 14px 4px}
+.mrow{display:flex;align-items:center;gap:8px;padding:14px;border-top:1px solid var(--line);font-size:15px;cursor:pointer}
+.grp .mrow:first-child{border-top:0}
+.grp-t+.mrow{border-top:0}
+.mrow span{flex:1}
+.mrow em{font-style:normal;font-size:12.5px;color:var(--sub)}
+.mrow i{font-style:normal;color:var(--mute)}
+.mrow.lock{color:var(--mute);background:#FAFBFA}
+.mrow.lock em{color:var(--mute)}
+.mrow .hot{color:#D9542F;font-weight:600}
+.tog{width:44px;height:26px;border-radius:13px;background:#D3DAD7;position:relative;flex:none;border:0}
+.tog:after{content:'';position:absolute;width:22px;height:22px;border-radius:50%;background:#fff;top:2px;left:2px;transition:left .2s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.tog.on{background:var(--ta)}.tog.on:after{left:20px}
+.lead{font-size:13px;color:var(--sub);line-height:1.6;margin:2px 2px 6px}
+.mg-t{font-size:12px;color:var(--sub);font-weight:600;margin:16px 2px 6px}
+.mg{background:#fff;border-radius:14px;border:1px solid var(--line)}
+.mi{display:flex;align-items:flex-start;gap:8px;padding:12px 14px;border-top:1px solid var(--line)}
+.mg .mi:first-child{border-top:0}
+.mi-m{flex:1}
+.mi-t{font-size:14.5px;line-height:1.5}
+.mi-s{font-size:12px;color:var(--mute);margin-top:2px}
+.coin-b{background:var(--ink);color:#fff;border-radius:18px;padding:20px;margin:8px 0 4px}
+.cb-l{font-size:13px;opacity:.75}
+.cb-n{font-size:40px;font-weight:700;margin-top:4px}
+.pad .card{margin:10px 0}
+.kv{display:flex;justify-content:space-between;font-size:14px;padding:7px 0}
+.kv span{color:var(--sub)}
+.kv b.plus{color:#15803D}
+.kv b.tbd{color:#B45309}
+.card-p{font-size:13px;color:var(--sub);margin:2px 0 10px}
+.packs{display:flex;gap:8px}
+.pack{flex:1;border:1px solid var(--line);background:#fff;border-radius:12px;padding:14px 0;display:flex;flex-direction:column;align-items:center;gap:4px}
+.pack b{font-size:16px}.pack span{font-size:13px;color:var(--sub)}
+.lock-page{text-align:center;padding-top:150px;color:var(--mute)}
+.lock-page .li{font-size:40px;margin-bottom:12px}
+.lock-page h2{font-size:20px;color:var(--sub)}
+.lock-page p{margin-top:8px;font-size:14px}
+
+/* 弹层 */
+.modal-bg{position:absolute;inset:0;background:rgba(0,0,0,.35);z-index:40}
+.modal{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:20px 20px 0 0;padding:18px 18px 30px;z-index:41;max-height:88%;overflow-y:auto}
+.mo-h{display:flex;justify-content:space-between;align-items:center;font-size:17px;margin-bottom:4px}
+.mo-l{font-size:12.5px;color:var(--sub);font-weight:600;margin:14px 0 6px}
+.mo-v{font-size:14px;line-height:1.6}
+.mo-s{font-size:13.5px;color:var(--sub);line-height:1.6;margin:6px 0 10px}
+.seg{display:flex;gap:8px;flex-wrap:wrap}
+.seg button{border:1px solid var(--line);background:#fff;border-radius:10px;padding:8px 12px;font-size:13.5px;color:var(--ink)}
+.seg button.on{border-color:var(--ink);background:var(--ink);color:#fff}
+.mo-mem div{font-size:13.5px;padding:4px 0}
+.mo-mem span{font-size:11.5px;color:var(--mute);margin-left:4px}
+.mo-f{text-align:center;font-size:12px;color:var(--sub);margin-top:8px}
+.mo-warn{font-size:12.5px;color:var(--warn);margin-top:10px}
+.modal .btn{margin-top:16px}
+.cand{display:flex;align-items:center;gap:10px;padding:12px;border:1px solid var(--line);border-radius:12px;margin:8px 0;font-size:14px;cursor:pointer}
+.cand.on{border-color:var(--ink)}
+.cand i{width:18px;height:18px;border-radius:50%;border:2px solid #C9D2CF;flex:none}
+.cand.on i{border:5px solid var(--ink)}
+.mo-load{text-align:center;padding:30px 0 20px;font-size:14px;color:var(--sub)}
+.spin{width:34px;height:34px;border-radius:50%;border:3px solid #E1E7E5;border-top-color:var(--ta);animation:sp 1s linear infinite;margin:0 auto 14px}
+
+.tabbar{position:absolute;left:0;right:0;bottom:0;height:83px;background:#fff;border-top:1px solid var(--line);display:flex;padding-bottom:26px;z-index:10}
+.tabbar button{flex:1;border:0;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;color:var(--mute)}
+.tabbar button.on{color:var(--ink);font-weight:600}
+.tabbar svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+.toast{position:absolute;left:50%;top:110px;transform:translateX(-50%);background:rgba(31,42,46,.92);color:#fff;font-size:13px;padding:9px 14px;border-radius:12px;z-index:60;opacity:0;transition:opacity .2s;pointer-events:none;max-width:320px;text-align:center;line-height:1.5}
+.toast.on{opacity:1}
+
+/* ===== 视觉沿用 v1：青绿渐变、珊瑚色、大圆角、柔和投影 ===== */
+:root{--teal:#0EA5A4;--coral:#FF7A59;--bg:#F4F7F6;--line:#E8EEEC;--grad:linear-gradient(135deg,#0EA5A4 0%,#2DD4BF 55%,#FF7A59 130%);--grad-coral:linear-gradient(135deg,#FF7A59,#FF9E80);--shadow:0 6px 24px rgba(14,90,86,.08)}
+body{background:#E3E9E7}
+.brand{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;font-weight:900;font-size:24px}
+.card,.trip,.grp,.mg,.parse,.note-card,.howto,.done-l,.sv-row,.own-row,.clip{border:0;box-shadow:var(--shadow)}
+.card,.mg{border-radius:20px}.trip{border-radius:22px}
+.btn{background:var(--grad);border-radius:16px;font-weight:800;box-shadow:0 8px 20px rgba(14,165,164,.25)}
+.btn.ghost{background:#fff;color:var(--teal);border:1.5px solid #CFE7E6;box-shadow:none}
+.btn.off{background:#E5EAE8;color:var(--mute);box-shadow:none}
+.btn-s{border:0;background:#E6F7F6;color:var(--teal);font-weight:800;border-radius:10px}
+.btn-s.dark{background:var(--grad);color:#fff}
+.addbtn{background:var(--grad-coral);box-shadow:0 6px 14px rgba(255,122,89,.35);font-weight:800}
+.chip.on,.seg button.on{background:var(--teal);border-color:var(--teal);color:#fff}
+.cb.on{background:var(--teal);border-color:var(--teal)}
+.cand.on{border-color:var(--teal)}.cand.on i{border-color:var(--teal)}
+.src.on{border-color:var(--teal);color:var(--teal)}
+.msg.me .bub{background:var(--grad)}
+.msg.ai .bub{border:0;box-shadow:var(--shadow)}
+.inrow button{background:var(--grad)}
+.qr button{border:1.5px solid #CFE7E6;color:var(--teal);font-weight:700}
+.coin-b{background:var(--grad)}
+.pill{background:#E6F7F6;color:var(--teal)}
+.sec-t{font-size:15px;font-weight:800;color:var(--ink);padding:20px 20px 0;display:flex;align-items:center;gap:6px}
+.sec-r{margin-left:auto;font-size:12px;font-weight:600;color:var(--sub)}
+.sec-t em{font-style:normal;font-size:11px;background:var(--grad-coral);color:#fff;border-radius:9px;padding:1px 7px}
+.tabbar button.on{color:var(--teal);font-weight:800}
+.tabbar .ti{font-size:23px;line-height:1}
+.tabbar button:not(.on) .ti{opacity:.7;filter:saturate(.6)}
+/* 问小岛：出发页的主入口，渐变描边 + 头像 + 记得几条习惯 */
+.ask{margin:12px 16px 0;border:2px solid transparent;border-radius:22px;background:linear-gradient(#fff,#fff) padding-box,var(--grad) border-box;box-shadow:0 10px 24px rgba(255,122,89,.16);padding:10px 10px 10px 12px}
+.ak-h{display:flex;align-items:center;gap:9px;cursor:pointer}
+.ak-h .ai-av{width:34px;height:34px;font-size:14px;box-shadow:0 0 0 4px rgba(14,165,164,.13)}
+.ak-t{flex:1;min-width:0}
+.ak-t b{display:block;font-size:15px;font-weight:800}
+.ak-t span{display:block;font-size:12px;color:var(--sub)}
+.ak-h>i{font-style:normal;color:var(--mute);font-size:16px;padding-right:4px}
+.ak-in{display:flex;align-items:center;gap:8px;margin-top:9px;background:#F2F7F6;border-radius:16px;padding:4px 4px 4px 14px}
+.ak-in input{flex:1;border:0;outline:none;font-size:14px;font-family:inherit;background:none;min-width:0;color:var(--ink);height:38px}
+.ak-in button{border:0;background:var(--grad);color:#fff;border-radius:13px;width:42px;height:38px;font-size:16px;flex:none;box-shadow:0 4px 12px rgba(255,122,89,.3)}
+.ask-act{display:block;margin-top:9px}
+/* 剪贴板：和“＋ 存链接”同为珊瑚色，都是“存” */
+.clip.cp{margin:8px 16px 0;background:#FFF4EF;border:1px solid #FFD9CC;border-radius:20px;padding:8px 8px 8px 10px;box-shadow:none}
+.cp-i{width:32px;height:32px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;font-size:15px;flex:none}
+.clip.cp .clip-m b{font-size:13px;color:#D9542F}
+.clip.cp .clip-m span{font-size:12px}
+.btn-s.coral{background:var(--grad-coral);color:#fff}
+/* 仪表盘：置顶。环形图是去过的比例，白色面板是还没去的点归谁想去 */
+.dash{margin:4px 16px 0;border-radius:22px;background:var(--grad);color:#fff;padding:12px 14px;box-shadow:0 10px 26px rgba(14,165,164,.22);cursor:pointer}
+.d-top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 2px}
+.d-l{font-size:12px;opacity:.92}
+.d-n{font-size:13px;font-weight:700;margin-top:1px}
+.d-n b{font-size:26px;font-weight:900;margin-right:3px;letter-spacing:.5px}
+.d-s{font-size:12px;opacity:.95;margin-top:1px}
+.ring{position:relative;width:56px;height:56px;flex:none}
+.ring svg{width:56px;height:56px;transform:rotate(-90deg)}
+.ring b{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:14px;font-weight:900;line-height:1.1}
+.ring b span{font-size:9px;font-weight:700;opacity:.92}
+.d-panel{background:#fff;color:var(--ink);border-radius:14px;padding:9px 12px;margin-top:10px}
+.d-ph{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--sub);font-weight:700;margin-bottom:7px}
+.d-ph em{font-style:normal;color:var(--teal)}
+.d-bar{display:flex;height:10px;border-radius:5px;overflow:hidden;background:#EEF2F1}
+.d-bar i{display:block;height:100%}
+.d-bar i+i{border-left:2px solid #fff}
+.d-lg{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:7px;font-size:12px;color:var(--sub)}
+.d-lg span{display:inline-flex;align-items:center;gap:4px}
+.d-lg i{width:8px;height:8px;border-radius:50%}
+.d-lg b{color:var(--ink);font-weight:800}
+/* 出行轮播：下一次出行在第一张，之后的行程和假期候选往后排 */
+.carousel{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;margin-top:12px;padding:0 16px 6px;scroll-padding:0 16px}
+.carousel::-webkit-scrollbar{display:none}
+.car-card{flex:none;width:78%;scroll-snap-align:start;border-radius:20px;padding:11px 14px 10px;box-shadow:var(--shadow);cursor:pointer;display:flex;flex-direction:column;color:var(--ink)}
+.car-card.one{width:100%}
+.cc-top{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;font-weight:700;color:#4A5A5F}
+.cc-t{font-size:18px;font-weight:800;margin:5px 0 1px}
+.cc-s{font-size:12px;color:#4A5A5F;line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.car-card .cov{margin-top:auto;padding-top:6px}
+.cc-f{margin-top:auto;padding-top:8px}
+/* 小岛提醒：一行标题、一行说明、一个按钮 */
+.feed{margin:8px 16px 0;background:#fff;border-radius:18px;box-shadow:var(--shadow);padding:10px 4px 10px 16px;position:relative;overflow:hidden;display:flex;align-items:center;gap:8px}
+.feed:before{content:'';position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--ac)}
+.fd-m{flex:1;min-width:0}
+.fd-m b{display:block;font-size:14px;font-weight:700;line-height:1.4}
+.fd-m span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:12px;color:var(--sub);line-height:1.45;margin-top:2px}
+.fd-m em{font-style:normal;color:var(--ac);font-weight:700}
+.feed .btn-s{flex:none;padding:6px 11px}
+.feed .x{align-self:flex-start;font-size:16px;padding:0 6px}
+.sticker{display:inline-block;font-size:11px;font-weight:800;padding:3px 8px;border-radius:8px;transform:rotate(-2deg);white-space:nowrap;color:var(--ac);background:color-mix(in srgb,var(--ac) 12%,#fff)}
+/* 我的 */
+.me-head{display:flex;align-items:center;gap:16px;padding:14px 20px 16px}
+.me-av{display:flex;align-items:center;flex:none}
+.me-av .av{width:56px;height:56px;font-size:20px;border:3px solid var(--bg);box-shadow:0 6px 16px rgba(14,90,86,.18)}
+.me-av .av.ta{margin-left:-14px}
+.me-head h2{font-size:20px;font-weight:800}
+.me-head p{font-size:12.5px;color:var(--sub);margin-top:3px}
+.stats{display:flex;gap:10px;padding:0 16px}
+.stat{flex:1;background:#fff;border-radius:18px;box-shadow:var(--shadow);padding:14px 6px;text-align:center}
+.stat b{font-size:22px;display:block;color:var(--teal);font-weight:800}
+.stat b.c{color:var(--coral)}
+.stat span{font-size:11.5px;color:var(--sub)}
+.menu{margin:10px 16px;background:#fff;border-radius:20px;box-shadow:var(--shadow);overflow:hidden}
+.menu .mrow{font-weight:600;font-size:14.5px;padding:14px 16px}
+.menu .mrow:first-child{border-top:0}
+.mrow b.ic{font-weight:400;font-size:17px;width:24px;flex:none;text-align:center}
+.mrow em.st{background:#E6F7F6;color:var(--teal);padding:2px 8px;border-radius:9px;font-weight:700;font-size:11.5px}
+.mrow em.st.hot{background:#FFF1EC;color:#D9542F}
+.mrow.lock b.ic{filter:grayscale(1);opacity:.6}
+
+/* ===== 旅行剪贴簿（12-20 换皮，只动样式；参考 places-weve-been）=====
+   奶油纸底 + 暖墨色；棕红楷体做手写强调；芥黄胶带和票根；天蓝航线。
+   手写体用系统楷体，数字用 Bahnschrift，不依赖外网字体 */
+:root{
+  --paper:#F6EEE1;--card:#FFFBF3;--bg:#F6EEE1;--ink:#2B2119;--sub:#6F6257;--mute:#A69A8E;--line:#EADFCE;
+  --rust:#B4532A;--mustard:#F1CB6A;--tape:rgba(241,203,106,.8);--tape2:rgba(226,150,134,.55);--sky:#4A80BF;
+  --me:#E06A3F;--ta:#2E8A76;--both:#C2417A;--teal:#2E8A76;--coral:#E06A3F;
+  --warn:#A8601B;--warnbg:#FBEFCF;
+  --grad:#2B2119;--grad-coral:#B4532A;
+  --shadow:0 1px 0 rgba(80,52,25,.06),0 6px 16px rgba(80,52,25,.07);
+  --hand:"Ma Shan Zheng","KaiTi","STKaiti","楷体",serif;
+  --num:"Bahnschrift","DIN Alternate","Roboto Condensed","PingFang SC",sans-serif;
+  --grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .42 0 0 0 0 .31 0 0 0 0 .2 0 0 0 .10 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+body{background:#E7DCCA}
+.phone,.pg{background:var(--paper) var(--grain)}
+.status{color:var(--ink)}
+/* 品牌字：棕红楷体，压一道芥黄荧光笔 */
+.brand{background:linear-gradient(transparent 58%,rgba(241,203,106,.65) 58%,rgba(241,203,106,.65) 88%,transparent 88%);-webkit-background-clip:border-box;background-clip:border-box;color:var(--rust);font-family:var(--hand);font-weight:400;font-size:30px;letter-spacing:3px;line-height:1.05;padding:0 2px;transform:rotate(-2deg)}
+.av{border-color:var(--paper)}
+.addbtn{background:var(--ink);color:#FFF6E6;box-shadow:none;font-weight:700}
+/* 通用卡片、按钮 */
+.card,.trip,.grp,.mg,.parse,.note-card,.howto,.done-l,.sv-row,.own-row{background:var(--card);box-shadow:var(--shadow)}
+.card,.mg{border-radius:14px}.trip{border-radius:16px}
+.btn{background:var(--ink);color:#FFF6E6;border-radius:14px;font-weight:700;box-shadow:none}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--ink)}
+.btn.off{background:#E8DFD2;color:var(--mute)}
+.btn-s{border:1.5px solid var(--ink);background:transparent;color:var(--ink);font-weight:700;border-radius:999px;padding:5px 12px}
+.btn-s.dark{background:var(--ink);color:#FFF6E6}
+.btn-s.coral{background:var(--rust);border-color:var(--rust);color:#fff}
+.lnk{color:#3D6FA8}
+.chip{background:var(--card);box-shadow:0 1px 3px rgba(80,52,25,.14)}
+.chip.on,.seg button.on{background:var(--ink);border-color:var(--ink);color:#FFF6E6}
+.seg button,.cand,.src,.tarea{background:var(--card);border-color:var(--line)}
+.cb.on{background:var(--ink);border-color:var(--ink)}
+.cand.on{border-color:var(--ink)}.cand.on i{border-color:var(--ink)}
+.src.on{border-color:var(--ink);color:var(--ink)}
+.pill{background:#EFE6D6;color:var(--ink)}
+.tg-sea{background:#E3ECF6;color:#3D6FA8}.tg-vis{background:#EEE7DC;color:#7A6E62}.tg-new{background:#E4F0E2;color:#3F7A3A}.tg-both{background:#F7E0EA;color:#A8336A}
+.w-both{background:#F7E0EA;color:#A8336A}.w-me{background:#FBE3D8;color:#C2552F}.w-ta{background:#DDEEE8;color:#23705F}
+.ai-t{background:#EFE6D6;color:#8A7C6E}
+.toast{background:rgba(43,33,25,.94);color:#FFF6E6}
+/* 分区标题：去掉 emoji，用一小片芥黄胶带打头 */
+.sec-t{font-size:16px;font-weight:900;letter-spacing:.5px;gap:7px;padding-top:16px}
+.sec-t:before{content:'';width:15px;height:11px;background:var(--tape);transform:rotate(-8deg);flex:none}
+.sec-t em{background:var(--rust);font-family:var(--num);font-weight:700}
+/* 仪表盘：芥黄票根，虚线撕口 + 两侧半圆缺口 */
+.dash{background:var(--mustard);color:var(--ink);border-radius:14px;box-shadow:0 2px 0 rgba(80,52,25,.12);overflow:hidden}
+.d-l{opacity:1;font-family:var(--hand);font-size:15px;color:var(--rust);line-height:1.1}
+.d-n b{font-family:var(--num);font-size:30px;font-weight:700;letter-spacing:0}
+.d-s{opacity:1;color:#5A4632}
+.ring circle:first-child{stroke:rgba(43,33,25,.14)}
+.ring circle+circle{stroke:var(--ink)}
+.ring b{font-family:var(--num);font-weight:700;font-size:15px}
+.ring b span{font-family:"PingFang SC","Microsoft YaHei",sans-serif;opacity:.8}
+.d-panel{position:relative;background:transparent;border-radius:0;border-top:1.5px dashed rgba(43,33,25,.42);margin:10px -14px 0;padding:9px 14px 0}
+.d-panel:before,.d-panel:after{content:'';position:absolute;top:-9px;width:16px;height:16px;border-radius:50%;background:var(--paper)}
+.d-panel:before{left:-8px}.d-panel:after{right:-8px}
+.d-ph{color:#5A4632}.d-ph em{color:var(--ink)}
+.d-bar{background:rgba(255,251,243,.6);height:9px}
+.d-bar i+i{border-left-color:var(--mustard)}
+.d-lg{color:#5A4632}.d-lg b{font-family:var(--num);font-weight:700}
+/* 问小岛：主入口。墨线描边 + 错位硬投影 + 顶上一条胶带 */
+.ask{position:relative;margin-top:14px;background:var(--card);border:2px solid var(--ink);border-radius:16px;box-shadow:4px 4px 0 var(--ink)}
+.ask:before{content:'';position:absolute;top:-10px;left:24px;width:66px;height:18px;background:var(--tape);transform:rotate(-4deg);clip-path:polygon(3% 0,97% 6%,100% 50%,96% 100%,2% 94%,0 50%)}
+.ai-av{background:var(--rust);font-family:var(--hand);font-weight:400;font-size:15px}
+.ak-h .ai-av{font-size:19px;box-shadow:none}
+.ak-t b{font-size:16px;font-weight:900}
+.ak-in{background:#F4EBDC;border:1px dashed #D6C4AA;border-radius:12px}
+.ak-in button{background:var(--ink);color:#FFF6E6;border-radius:10px;box-shadow:none}
+/* 剪贴板：信封纸色 + 虚线边 */
+.clip.cp{background:#FBE9DA;border:1.5px dashed #D79A7D;border-radius:12px}
+.cp-i{background:var(--card)}
+.clip.cp .clip-m b{color:var(--rust)}
+/* 出行轮播：明信片，角上一条胶带；倒计时是彩色贴纸 */
+.carousel{margin-top:4px;padding-top:8px}
+.car-card{position:relative;border-radius:10px;box-shadow:var(--shadow);border:1px solid rgba(80,52,25,.08)}
+.car-card:before{content:'';position:absolute;top:-7px;left:22px;width:46px;height:15px;background:var(--tape2);transform:rotate(-5deg)}
+.cc-top{color:#5A4632}
+.cc-top>span:first-child{font-family:var(--hand);font-size:15px;font-weight:400;color:var(--rust)}
+.cc-t{font-weight:900}
+.cc-s{color:#5A4632}
+.sticker{background:var(--ac);color:#fff;border-radius:3px;transform:rotate(3deg);font-weight:700;box-shadow:0 1px 2px rgba(43,33,25,.18)}
+/* 小岛提醒：纸卡，左侧色条，时间用楷体 */
+.feed{background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 1px 0 rgba(80,52,25,.06)}
+.feed:before{width:5px;background:color-mix(in srgb,var(--ac) 85%,transparent)}
+.fd-m em{font-family:var(--hand);font-weight:400;font-size:13.5px}
+.feed .btn-s{padding:5px 10px}
+/* 地图 */
+.ml,.ml-s{fill:var(--ink);stroke:#FBF6EC}
+.ml-go{fill:var(--sky);stroke:#EFE6D6}
+.ml-w{fill:#7E9FB6}
+.mt-back,.mt-title{background:var(--card)}
+.sheet,.sh-foot{background:var(--card)}
+.grab:before{background:#DCCFBC}
+.ctx{background:#E5EDF6;color:#3D6FA8}
+.planbar{background:#E9EFF6}.planbar span{color:#3D6FA8}
+.sug{background:#FBEFCF}
+.warn-card{background:#FBEFCF;border-color:#EBD49A}
+/* 对话 */
+.msg.me .bub{background:var(--ink);color:#FFF6E6}
+.msg.ai .bub{background:var(--card);border:1px solid var(--line);box-shadow:none}
+.qr button{border:1.5px solid var(--ink);color:var(--ink);background:var(--card);font-weight:600}
+.inrow input{background:#F4EBDC;border-color:#E3D5C0}
+.inrow button{background:var(--ink);color:#FFF6E6}
+.chat-in,.bbar,.sv-foot{background:var(--card);border-top-color:var(--line)}
+/* 点位页 */
+.hero-ref{background:rgba(43,33,25,.75)}
+.fback{background:rgba(255,251,243,.92)}
+/* 我的：数据做成一张票根，三格虚线隔开 */
+.me-av .av{border-color:var(--paper);box-shadow:0 3px 0 rgba(80,52,25,.12)}
+.me-head h2{font-weight:900}
+.stats{gap:0;margin:0 16px;padding:0;background:var(--card);border:1.5px solid var(--ink);border-radius:12px}
+.stat{background:none;box-shadow:none;border-radius:0;padding:12px 6px}
+.stat+.stat{border-left:1.5px dashed rgba(43,33,25,.35)}
+.stat b{font-family:var(--num);color:var(--ink);font-weight:700;font-size:24px}
+.stat b.c{color:var(--rust)}
+.menu{background:var(--card);border-radius:14px;box-shadow:var(--shadow)}
+.mrow b.ic{width:28px;height:28px;border-radius:50%;background:#F3E9D8;display:inline-flex;align-items:center;justify-content:center;font-size:15px}
+.mrow em.st{background:#DDEEE8;color:#23705F}
+.mrow em.st.hot,.mrow .hot{background:#FBE3D8;color:var(--rust)}
+.mrow.lock{background:#F7F1E7}
+.tog.on{background:var(--ta)}
+.coin-b{background:var(--mustard);color:var(--ink);border-radius:14px}
+.cb-n{font-family:var(--num)}
+.modal{background:var(--card)}
+/* 底栏：纸色，虚线分隔；选中项是一块芥黄色块（MD3 的选中指示） */
+.tabbar{background:var(--card);border-top:1.5px dashed #DCCDB6}
+.tabbar button{color:var(--mute);font-weight:600}
+.tabbar button.on{color:var(--ink);font-weight:800}
+.tabbar svg{box-sizing:content-box;padding:4px 20px;border-radius:16px}
+.tabbar button.on svg{background:var(--mustard)}
+.notes{background:var(--card)}
+
+/* 说明栏 */
+.notes{width:360px;background:#fff;border-radius:18px;padding:18px 20px;font-size:13.5px;line-height:1.75;color:#33403F;position:sticky;top:28px;box-shadow:0 6px 20px rgba(0,0,0,.06)}
+.notes h3{font-size:15px;margin:14px 0 6px;color:var(--ink)}
+.notes ul{padding-left:18px}
+.notes li{margin:5px 0}
+.jump{display:flex;flex-wrap:wrap;gap:6px}
+.jump button{border:1px solid var(--line);background:#F7F9F8;border-radius:8px;padding:4px 9px;font-size:12.5px;color:var(--ink)}
+@media (max-width:820px){.notes{display:none}}
+@media (max-width:430px){.stage{padding:0}.phone{width:100vw;height:100vh;border-radius:0;box-shadow:none}}
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="phone" id="phone">
+    <div class="status"><span>9:41</span><span>5G</span></div>
+    <div id="view"></div>
+    <nav class="tabbar" id="tabbar">
+      <button data-t="home" onclick="switchTab('home')"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15.6 8.4l-2.1 5.1-5.1 2.1 2.1-5.1z"/></svg>出发</button>
+      <button data-t="map" onclick="switchTab('map')"><svg viewBox="0 0 24 24"><path d="M9 4L3 6.5V20l6-2.5 6 2.5 6-2.5V4l-6 2.5z"/><path d="M9 4v13.5M15 6.5V20"/></svg>地图</button>
+      <button data-t="me" onclick="switchTab('me')"><svg viewBox="0 0 24 24"><path d="M6 10a6 6 0 0 1 12 0v9a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2z"/><path d="M9.5 4.6V4a2.5 2.5 0 0 1 5 0v.6"/><path d="M9 14.5h6V18H9z"/></svg>我的</button>
+    </nav>
+    <div id="modal"></div>
+    <div class="toast" id="toast"></div>
+  </div>
+  <aside class="notes" id="notes"></aside>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const C={me:'#E06A3F',ta:'#2E8A76',both:'#C2417A',d:['#4A80BF','#D98A1F','#4E9A5B']};
+const OWNN={me:'我',ta:'余淮',both:'你们都'};
+const stText=P=>DATES[P.dateKey].left!=null?`还有 ${DATES[P.dateKey].left} 天`:'日期没定';
+const DATES={
+  yd:{btn:'元旦 1/1–1/3',short:'元旦',left:13,labels:['1/1 周五','1/2 周六','1/3 周日']},
+  wk:{btn:'周末 12/26–27',short:'12/26–27',left:7,labels:['12/26 周六','12/27 周日','12/28 周一']},
+  cu:{btn:'自定义',short:'自定义',labels:['第 1 天','第 2 天','第 3 天']}
+};
+const CITIES={
+  qd:{n:'青岛',x:262,y:228,go:'飞 1.5h',gx:295,gy:288,ga:'end'},
+  heb:{n:'哈尔滨',x:300,y:146,go:'飞 3h',arr:{s:'飞 3h，12:30 到哈尔滨，先放行李',t:810,cap:3},gx:332,gy:254,ga:'start'},
+  jl:{n:'吉林',x:366,y:196,go:'飞 3h',arr:{s:'飞 3h 到长春，转高铁 40 分钟，14:00 到吉林',t:870,cap:2}},
+  ljs:{n:'老君山',x:170,y:262,go:'高铁 4h + 车 2h',arr:{s:'高铁 4h 到洛阳，转车 2h，16:00 到山下住',t:0,cap:0},park:1,early:{t:450,s:'7:30 上山。你们一般 9 点后出门，雪景过了中午会化，这天早起一次'},note:{jd:'12/25 下雪，这天是雪后第 2 天'}},
+  sz:{n:'苏州',x:282,y:326,go:'高铁 0.5h',arr:{s:'高铁 0.5h，9:30 到苏州',t:600,cap:4}},
+  jdz:{n:'景德镇',x:206,y:338,go:'高铁 3.5h',arr:{s:'高铁 3.5h，12:30 到景德镇',t:810,cap:3}},
+  dl:{n:'大理',x:64,y:320,go:'飞 3.5h',arr:{s:'飞 3.5h，13:30 到大理',t:870,cap:2}}
+};
+const HOME={x:340,y:320};
+const CEMO={qd:'🌊',heb:'❄️',jl:'🌲',ljs:'🏔️',sz:'🏯',jdz:'🏺',dl:'🌾'};
+const HERO={qd:'linear-gradient(160deg,#CFE2EA,#F5E6D3)',heb:'linear-gradient(160deg,#DDE6EF,#FAF5EC)',jdz:'linear-gradient(160deg,#EFD9C1,#E3E4D2)',sz:'linear-gradient(160deg,#D6E3D0,#F4EBDB)',dl:'linear-gradient(160deg,#CBE0EA,#EFEFD8)',jl:'linear-gradient(160deg,#E0E8EE,#FBF6EE)',ljs:'linear-gradient(160deg,#E2E3E0,#F6EFE3)'};
+
+let SP=[
+  {id:'pcy',c:'qd',n:'劈柴院',sn:'劈柴院',own:'me',x:76,y:272,kind:'美食',dish:'豆腐脑、锅贴、石花菜凉粉',how:'老字号小吃街，适合午饭。人多时从江宁路口进。',when:'全年 · 中午',src:{t:'中山路吃一天不踩雷',a:'胶东胃',d:'2026-06'}},
+  {id:'jt',c:'qd',n:'圣弥厄尔大教堂',sn:'天主教堂',own:'me',x:102,y:244,lb:'l',kind:'机位',how:'站在浙江路对面的台阶上，竖拍能装下两座塔。',when:'全年 · 下午顺光',src:{t:'青岛老城 citywalk 机位合集',a:'小鹿拍拍',d:'2025-09'}},
+  {id:'dxl',c:'qd',n:'大学路 红墙转角',sn:'大学路',own:'ta',x:142,y:272,kind:'机位',how:'鱼山路路口，人站墙角，镜头放低往上拍。',when:'全年 · 8 点前人少',fresh:true,src:{t:'大学路红墙怎么拍人少',a:'阿洋的胶片',d:'2026-10'}},
+  {id:'xhs',c:'qd',n:'信号山 红瓦俯瞰',sn:'信号山',own:'ta',x:170,y:240,kind:'机位',how:'旋转观景楼顶层，朝西南拍老城红瓦。',when:'全年 · 日落前 30 分钟',src:{t:'青岛看日落的 5 个地方',a:'海边住着',d:'2026-08'}},
+  {id:'pj',c:'qd',n:'青岛啤酒博物馆',sn:'啤酒博物馆',own:'ta',x:200,y:184,kind:'景点',how:'参观约 1.5 小时，出口能喝到原浆。',when:'全年 · 白天',src:{t:'啤酒博物馆值不值得去',a:'周末去哪',d:'2026-03'}},
+  {id:'zq',c:'qd',n:'栈桥 喂海鸥',sn:'栈桥',own:'both',x:58,y:356,kind:'机位',how:'在回澜阁朝岸边拍，人和海鸥同框用连拍。',when:'12–3 月海鸥季 · 上午',season:true,src:{t:'青岛冬天必拍｜海鸥季攻略',a:'阿洋的胶片',d:'2026-12'}},
+  {id:'bdg',c:'qd',n:'八大关 花石楼',sn:'八大关',own:'me',saved:'2025-02',x:222,y:318,kind:'机位',how:'黄海路院墙外，冬天树叶落了能拍到整栋楼。',when:'冬季 · 上午',src:{t:'八大关 6 栋老别墅拍照位',a:'小鹿拍拍',d:'2024-04'}},
+  {id:'tpj',c:'qd',n:'太平角 礁石',sn:'太平角',own:'me',x:263,y:352,lb:'l',kind:'机位',how:'退潮时下到礁石上，背景只有海。',when:'看潮汐 · 退潮时',pending:true,cands:['太平角公园 · 市南区太平角一路','太平角六路 海边栈道 · 市南区'],src:{t:'青岛海边小众机位',a:'海边住着',d:'2026-07'}},
+  {id:'xmd',c:'qd',n:'小麦岛 日落',sn:'小麦岛',own:'both',x:352,y:348,kind:'机位',how:'岛西侧草坡，16:30 前到能占到前排。',when:'冬季日落约 16:50',season:true,src:{t:'小麦岛日落，冬天几点去',a:'海边住着',d:'2026-11'}},
+  {id:'sfy',c:'heb',n:'圣索菲亚教堂',sn:'圣索菲亚',own:'ta',x:186,y:270,kind:'机位',how:'广场东南角，傍晚亮灯后拍。',when:'冬季 · 16:30 后亮灯',season:true,src:{t:'哈尔滨夜景机位',a:'冰城小周',d:'2026-11'}},
+  {id:'zyd',c:'heb',n:'中央大街',sn:'中央大街',own:'me',x:126,y:246,kind:'街区',how:'往江边方向走，低机位拍面包石路。',when:'全年 · 傍晚',src:{t:'中央大街怎么逛',a:'北方姑娘',d:'2026-09'}},
+  {id:'txc',c:'jdz',n:'陶溪川',sn:'陶溪川',own:'both',x:222,y:250,kind:'机位',visited:true,how:'老厂房烟囱和玻璃立面，傍晚灯亮后拍。',when:'全年 · 傍晚',src:{t:'景德镇两天怎么玩',a:'瓷都小林',d:'2026-10'}},
+  {id:'yyc',c:'jdz',n:'御窑厂',sn:'御窑厂',own:'me',x:168,y:226,kind:'景点',visited:true,how:'龙珠阁下的砖墙。',when:'全年',src:{t:'御窑厂拍照',a:'瓷都小林',d:'2026-10'}},
+  {id:'sbc',c:'jdz',n:'三宝国际陶艺村',sn:'三宝村',own:'ta',x:274,y:334,kind:'机位',visited:true,how:'溪边作坊区，竹林和柴窑。',when:'全年 · 上午',src:{t:'三宝村小众机位',a:'山里有窑',d:'2026-09'}},
+  {id:'dscc',c:'jdz',n:'雕塑瓷厂',sn:'雕塑瓷厂',own:'me',x:200,y:294,kind:'集市',visited:true,how:'周末创意市集。',when:'周末',src:{t:'景德镇市集攻略',a:'瓷都小林',d:'2026-10'}},
+  {id:'flx',c:'jdz',n:'浮梁古县衙',sn:'浮梁县衙',own:'ta',x:190,y:178,kind:'景点',how:'红塔和县衙门口。',when:'春秋',src:{t:'浮梁半日',a:'山里有窑',d:'2026-05'}},
+  {id:'yl',c:'jdz',n:'瑶里古镇',sn:'瑶里',own:'me',x:322,y:192,kind:'古镇',how:'河边徽派老屋，早上有雾。',when:'春季 · 早上',src:{t:'瑶里古镇清晨',a:'山里有窑',d:'2026-04'}},
+  {id:'pjl',c:'sz',n:'平江路',sn:'平江路',own:'both',x:186,y:242,kind:'街区',visited:true,how:'河边石桥。',when:'全年',src:{t:'平江路机位',a:'姑苏阿七',d:'2026-09'}},
+  {id:'zzy',c:'sz',n:'拙政园',sn:'拙政园',own:'me',x:168,y:206,kind:'园林',visited:true,how:'见山楼对岸。',when:'全年 · 开园时',src:{t:'拙政园怎么拍人少',a:'姑苏阿七',d:'2026-08'}},
+  {id:'jjh',c:'sz',n:'金鸡湖',sn:'金鸡湖',own:'ta',x:300,y:258,kind:'夜景',visited:true,how:'东方之门对岸。',when:'全年 · 夜里',src:{t:'金鸡湖夜景',a:'苏州夜跑',d:'2026-07'}},
+  {id:'sw',c:'dl',n:'洱海 S 弯',sn:'S 弯',own:'me',x:252,y:262,kind:'机位',how:'洱海生态廊道的 S 形弯道，俯拍。',when:'全年 · 下午',src:{t:'洱海骑行机位',a:'云南慢慢',d:'2026-06'}},
+  {id:'sl',c:'dl',n:'双廊',sn:'双廊',own:'both',x:334,y:180,kind:'古镇',how:'海边客栈露台。',when:'全年 · 日出',src:{t:'双廊住哪',a:'云南慢慢',d:'2026-05'}},
+  {id:'xz',c:'dl',n:'喜洲 麦田',sn:'喜洲',own:'ta',x:176,y:222,kind:'机位',how:'麦田里的小火车。',when:'3–5 月麦子绿',src:{t:'喜洲麦田',a:'云南慢慢',d:'2026-04'}},
+  {id:'wsd',c:'jl',n:'雾凇岛',sn:'雾凇岛',own:'both',x:240,y:196,kind:'机位',how:'清晨江边，雾凇和民居同框。',when:'12–2 月 · 日出前后',season:true,src:{t:'雾凇岛怎么拍',a:'东北摄影老张',d:'2026-01'}},
+  {id:'wscl',c:'jl',n:'雾凇长廊',sn:'雾凇长廊',own:'me',x:168,y:266,kind:'机位',how:'松花江边，早上 8 点前。',when:'12–2 月 · 早上',season:true,src:{t:'吉林市区看雾凇',a:'东北摄影老张',d:'2026-01'}},
+  {id:'bs',c:'jl',n:'北山公园',sn:'北山',own:'ta',x:116,y:232,kind:'景点',how:'山顶看市区。',when:'全年',src:{t:'吉林一日',a:'北方姑娘',d:'2026-02'}},
+  {id:'jd',c:'ljs',n:'金顶 雪景',sn:'金顶',own:'both',x:200,y:230,kind:'机位',how:'在马鬃岭方向回拍金顶，雪后放晴最好。',when:'雪后 1–2 天',season:true,src:{t:'老君山雪景，下雪后几天去',a:'中原走走',d:'2026-12'}},
+  {id:'slhp',c:'ljs',n:'十里画屏',sn:'十里画屏',own:'me',x:248,y:290,kind:'步道',how:'栈道往回拍山脊。',when:'全年',src:{t:'老君山路线',a:'中原走走',d:'2025-10'}}
+];
+const HEB_SRC={t:'哈尔滨+吉林｜雾凇季吃喝玩乐 10 站',a:'冰城小周',d:'2026-12'};
+const HEB_NEW=[
+  {id:'bx',c:'heb',n:'冰雪大世界',sn:'冰雪大世界',a:'松北区',x:250,y:156,kind:'机位',how:'主塔正面，16:30 亮灯后拍。',when:'12 月底–2 月 · 傍晚',season:true},
+  {id:'sfy',c:'heb',dup:'ta'},
+  {id:'zyd',c:'heb',dup:'me'},
+  {id:'ldw',c:'heb',n:'老道外 中华巴洛克',sn:'老道外',a:'道外区',x:282,y:262,kind:'街区',how:'靖宇街一带，拍灰黄色老楼立面。',when:'全年 · 下午'},
+  {id:'fh',c:'heb',n:'防洪纪念塔',sn:'防洪塔',a:'道里区',x:118,y:214,kind:'机位',how:'江边广场，塔和江面冰雪同框。',when:'冬季'},
+  {id:'shj',c:'heb',n:'松花江 冰面',sn:'江面',a:'',x:196,y:190,kind:'玩',how:'冰面上的雪圈、冰滑梯。',when:'12 月底–2 月',season:true,pending:true,cands:['松花江冰雪嘉年华 · 道里区江面','斯大林公园段江面 · 道里区']},
+  {id:'mdel',c:'heb',n:'马迭尔冷饮厅',sn:'马迭尔',a:'道里区中央大街',x:146,y:252,kind:'美食',dish:'马迭尔冰棍、俄式酸奶',how:'中央大街中段，冰棍现打。',when:'全年'},
+  {id:'lcb',c:'heb',n:'老昌春饼',sn:'老昌春饼',a:'道里区',x:214,y:288,kind:'美食',dish:'春饼、熏肉、酸辣汤',how:'饭点排队，翻台快。',when:'全年 · 饭点'},
+  {id:'bs',c:'jl',dup:'ta'},
+  {id:'wsd',c:'jl',dup:'both'}
+];
+const CLIP='哈尔滨+吉林｜雾凇季吃喝玩乐 10 站 冰雪大世界、老昌春饼、雾凇岛… http://xhslink.com/a/Xh9kQ2 复制后打开【小红书】查看笔记！';
+
+let MEM=[
+  {id:1,who:'两人',text:'早上 9 点后出门',src:'苏州存档 · 11/10'},
+  {id:2,who:'两人',text:'排队超过 30 分钟的店会放弃',src:'苏州存档 · 11/10'},
+  {id:3,who:'两人',text:'日落点愿意专门等',src:'苏州存档 · 11/10'},
+  {id:4,who:'余淮',text:'对博物馆、展馆有兴趣',src:'余淮的收藏'},
+  {id:5,who:'我',text:'想去的点里大半是拍照机位',src:'你的收藏'}
+];
+let memId=10;
+
+const S={
+  tab:'home',stack:[],modal:null,
+  clip:true,clipOn:true,pushOn:true,savedHeb:false,solo:false,
+  coins:18,
+  log:[{d:'12/08',t:'改景德镇行程',v:-1},{d:'12/08',t:'改景德镇行程',v:-1},{d:'12/08',t:'排景德镇 2 天',v:-1},{d:'12/08',t:'充值',v:1},{d:'11/10',t:'苏州存档',v:1},{d:'11/05',t:'排苏州 2 天',v:-1},{d:'11/01',t:'新用户赠送',v:1}],
+  dismissed:{},
+  map:{view:'country',city:null,filter:'all',sheet:'half',ctx:null,day:'all'},
+  plan:null,plans:[],setup:null,
+  sv:{step:'input'},
+  arch:{started:false},
+  jdzArchived:false,
+  ask:{msgs:[]},
+  keepBottom:null
+};
+
+
+/* ---------- 工具 ---------- */
+const getSpot=id=>SP.find(p=>p.id===id);
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+const fmt=m=>Math.floor(m/60)+':'+String(m%60).padStart(2,'0');
+function monthsOld(d){const[y,m]=d.split('-').map(Number);return (2026-y)*12+(12-m);}
+function durText(m){return m>=12?`${Math.floor(m/12)} 年${m%12?` ${m%12} 个月`:''}`:`${m} 个月`;}
+function ymText(d){const[y,m]=d.split('-');return `${y} 年 ${+m} 月`;}
+function match(p,f){if(f==='all')return true;if(f==='both')return p.own==='both';if(f==='season')return !!p.season;if(f==='new')return !p.visited;return true;}
+function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.remove('on'),2400);}
+function stepCap(){const m=MEM.find(x=>x.who==='余淮'&&/万步以内/.test(x.text));return m?parseFloat(m.text.match(/([\d.]+)\s*万步/)[1]):null;}
+function cover(P){const ids=P.days.flatMap(d=>d.items.map(i=>i.id));const r={both:[0,0],me:[0,0],ta:[0,0]};SP.filter(p=>p.c===P.city&&!p.visited&&!(P.excl&&P.excl[p.id])).forEach(p=>{r[p.own][1]++;if(ids.includes(p.id))r[p.own][0]++;});return r;}
+function covHtml(P){
+  const v=cover(P);let ks=[['both','♥ 都想去'],['me','我想去'],['ta','余淮想去']];
+  if(S.solo){v.me=[v.both[0]+v.me[0]+v.ta[0],v.both[1]+v.me[1]+v.ta[1]];ks=[['me','想去']];}
+  let left=0;
+  const html=ks.filter(([k])=>v[k][1]).map(([k,l])=>{const[a,b]=v[k];left+=b-a;let d='';for(let i=0;i<Math.min(b,10);i++)d+=`<i class="${i<a?'on':''}" style="--c:${C[k]}"></i>`;return `<span class="cv"><em style="color:${C[k]}">${l}</em>${d}${b>10?`<small>+${b-10}</small>`:''}</span>`;}).join('');
+  return `<div class="cov">${html}<span class="cv-n">${left?`还有 ${left} 个没排`:'全排上了'}</span></div>`;
+}
+const DORD={wk:0,yd:1,cu:2};
+function planFor(cid){const ps=S.plans.filter(p=>p.city===cid).sort((a,b)=>DORD[a.dateKey]-DORD[b.dateKey]);return ps[0]||null;}
+function nextPlan(){return [...S.plans].sort((a,b)=>DORD[a.dateKey]-DORD[b.dateKey])[0]||null;}
+function planPos(id,P){P=P||S.plan;if(!P)return null;for(let i=0;i<P.days.length;i++){const j=P.days[i].items.findIndex(x=>x.id===id);if(j>=0)return {d:i,j};}return null;}
+function adjSteps(d,delta){const v=parseFloat(d.steps.replace(/[^\d.]/g,''))+delta;d.steps='约 '+v.toFixed(1).replace(/\.0$/,'')+' 万步';}
+
+/* ---------- 导航 ---------- */
+function push(p,a){S.stack.push({p,a:a||{}});render();}
+function back(){S.stack.pop();render();}
+function switchTab(t){S.stack=[];S.tab=t;S.modal=null;render();}
+function closeModal(){S.modal=null;render();}
+
+/* ---------- 渲染 ---------- */
+function render(){
+  const keep={};document.querySelectorAll('[data-k]').forEach(e=>keep[e.dataset.k]=e.scrollTop);
+  const top=S.stack[S.stack.length-1];
+  const r=top?PAGES[top.p](top.a):PAGES[S.tab]();
+  $('view').innerHTML=r.html;
+  $('tabbar').style.display=top?'none':'flex';
+  document.querySelectorAll('.tabbar button').forEach(b=>b.classList.toggle('on',b.dataset.t===S.tab));
+  $('modal').innerHTML=S.modal?modalHtml():'';
+  document.querySelectorAll('[data-k]').forEach(e=>{const k=e.dataset.k;if(S.keepBottom===k)e.scrollTop=e.scrollHeight;else if(keep[k]!=null)e.scrollTop=keep[k];});
+  S.keepBottom=null;
+  renderNotes(r.key);
+}
+
+const PAGES={};
+
+/* 出发 */
+PAGES.home=()=>{
+  let h=`<div class="tabpg" data-k="home"><div class="hd"><div class="brand">拾光岛</div><div class="hd-r"><div class="pair">${S.solo?'<span class="av me">耿</span>':'<span class="av me">耿</span><span class="av ta">淮</span>'}</div><button class="addbtn" onclick="openSave()">＋ 存链接</button></div></div>`;
+  h+=dash();
+  h+=`<div class="ask"><div class="ak-h" onclick="S.stack=[];S.tab='me';push('memory')"><div class="ai-av">岛</div><div class="ak-t"><b>小岛</b><span>${S.solo?'你的':'你们俩的'}出行助手，记得 ${MEM.length} 条习惯</span></div><i>›</i></div><div class="ak-in"><input id="askIn" placeholder="问小岛：元旦 3 天去哪？" onkeydown="if(event.key==='Enter')askSend()"><button onclick="askSend()">➤</button></div></div>`;
+  if(S.clip&&S.clipOn&&!S.savedHeb)h+=`<div class="clip cp"><div class="cp-i">📎</div><div class="clip-m"><b>剪贴板里有小红书链接</b><span>${HEB_SRC.t}</span></div><button class="btn-s coral" onclick="openSave(true)">识别</button><button class="x" onclick="S.clip=false;render()">×</button></div>`;
+  h+=tripCarousel();
+  const rs=reminders().filter(r=>!S.dismissed[r.k]);
+  h+=`<div class="sec-t">小岛提醒${rs.length?` <em>${rs.length}</em>`:''}</div>`;
+  h+=rs.length?rs.map(r=>`<div class="feed" style="--ac:${r.ac}"><div class="fd-m"><b>${r.e} ${r.title}</b><span>${r.st?`<em>${r.st}</em> · `:''}${r.body}</span></div><button class="btn-s" onclick="${r.act}">${r.btn}</button><button class="x" onclick="S.dismissed['${r.k}']=1;render()">×</button></div>`).join(''):`<div class="empty">没有新提醒</div>`;
+  h+=`</div>`;
+  return {html:h,key:'home'};
+};
+/* 仪表盘：存了多少、去过多少（环形图）；还没去的点里，都想去 / 我想去 / 余淮想去各几个 */
+function dash(){
+  const all=SP.length,un=SP.filter(p=>!p.visited),vis=all-un.length,cities=new Set(SP.map(p=>p.c)).size,R=27,L=2*Math.PI*R;
+  let panel;
+  if(S.solo){
+    const cs={};un.forEach(p=>cs[p.c]=(cs[p.c]||0)+1);
+    const rows=Object.entries(cs).sort((a,b)=>b[1]-a[1]);
+    const cols=['#2E8A76','#4A80BF','#E06A3F','#C2417A','#C9BBA6'];
+    const top=rows.slice(0,4),restN=rows.slice(4).reduce((t,r)=>t+r[1],0);
+    const segs=top.map((r,i)=>[CITIES[r[0]].n,r[1],cols[i]]);if(restN)segs.push(['其他',restN,cols[4]]);
+    panel=`<div class="d-ph"><span>还没去的 ${un.length} 个，按城市</span><em>去地图看 ›</em></div><div class="d-bar">${segs.map(g=>`<i style="width:${(g[1]/un.length*100).toFixed(1)}%;background:${g[2]}"></i>`).join('')}</div><div class="d-lg">${segs.map(g=>`<span><i style="background:${g[2]}"></i>${g[0]} <b>${g[1]}</b></span>`).join('')}</div>`;
+  }else{
+    const n={both:0,me:0,ta:0};un.forEach(p=>n[p.own]++);
+    const segs=[['both','都想去'],['me','我想去'],['ta','余淮想去']];
+    panel=`<div class="d-ph"><span>还没去的 ${un.length} 个，谁想去</span><em>去地图看 ›</em></div><div class="d-bar">${segs.filter(g=>n[g[0]]).map(g=>`<i style="width:${(n[g[0]]/un.length*100).toFixed(1)}%;background:${C[g[0]]}"></i>`).join('')}</div><div class="d-lg">${segs.map(g=>`<span><i style="background:${C[g[0]]}"></i>${g[1]} <b>${n[g[0]]}</b></span>`).join('')}</div>`;
+  }
+  return `<div class="dash" onclick="switchTab('map')"><div class="d-top"><div><div class="d-l">${S.solo?'你':'你们'}存的</div><div class="d-n"><b>${all}</b>个点 · ${cities} 座城</div><div class="d-s">去过 ${vis} 个，还剩 ${un.length} 个</div></div><div class="ring"><svg viewBox="0 0 68 68"><circle cx="34" cy="34" r="${R}" fill="none" stroke="rgba(255,255,255,.3)" stroke-width="7"/><circle cx="34" cy="34" r="${R}" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-dasharray="${(vis/all*L).toFixed(1)} ${L.toFixed(1)}"/></svg><b>${Math.round(vis/all*100)}%<span>去过</span></b></div></div><div class="d-panel">${panel}</div></div>`;
+}
+/* 出行轮播：第一张下一次出行，之后的行程往后排；元旦没排时跟两张候选城市。卡片矮，打开出发页就能看到提醒 */
+function tripCarousel(){
+  const cards=[];
+  [...S.plans].sort((a,b)=>DORD[a.dateKey]-DORD[b.dateKey]).forEach((P,k)=>{
+    const c=CITIES[P.city],D=DATES[P.dateKey];
+    const route=P.days.map((d,i)=>{const ns=d.items.map(x=>getSpot(x.id)).filter(Boolean).map(p=>p.sn);return `D${i+1} `+(ns.length?(ns.length>1?`${ns[0]} → ${ns[ns.length-1]}`:ns[0]):'赶路');}).join('　');
+    cards.push(`<div class="car-card" style="background:${HERO[P.city]}" onclick="goPlan('${P.city}')"><div class="cc-top"><span>${k?'之后':'下一次出行'}</span><span class="sticker" style="--ac:${C.me}">${stText(P)}</span></div><div class="cc-t">${CEMO[P.city]} ${c.n} · ${D.left!=null?D.short:P.days.length+' 天'}</div><div class="cc-s">${route}</div>${covHtml(P)}</div>`);
+  });
+  if(!S.plans.some(p=>p.dateKey==='yd')){
+    const cand=(cid,bits)=>`<div class="car-card" style="background:${HERO[cid]}" onclick="goCity('${cid}','yd')"><div class="cc-top"><span>元旦候选 · 放 3 天</span><span class="sticker" style="--ac:${C.ta}">还有 ${DATES.yd.left} 天</span></div><div class="cc-t">${CEMO[cid]} ${CITIES[cid].n}</div><div class="cc-s">${bits.filter(Boolean).join(' · ')}</div><div class="cc-f"><span class="btn-s dark">在地图上看</span></div></div>`;
+    const q=SP.filter(p=>p.c==='qd'&&!p.visited),qb=q.filter(p=>p.own==='both').length;
+    const hb=SP.filter(p=>p.c==='heb'&&!p.visited),hs=hb.filter(p=>p.season).length;
+    cards.push(cand('qd',[`还没去 ${q.length} 个`,!S.solo&&qb?`都想去 ${qb} 个`:'',CITIES.qd.go]));
+    cards.push(cand('heb',[`还没去 ${hb.length} 个`,hs?`当季 ${hs} 个`:'',CITIES.heb.go]));
+  }
+  if(!cards.length)return '';
+  return `<div class="carousel">${cards.length===1?cards[0].replace('class="car-card"','class="car-card one"'):cards.join('')}</div>`;
+}
+/* 小岛提醒：天气、存档、对方新存、位置待确认、笔记超过 1 年。每条一行标题、一行说明、一个按钮 */
+function reminders(){
+  const r=[],NP=nextPlan(),LP=planFor('ljs');
+  if(!LP)r.push({k:'wx',e:'🌨️',ac:'#4A80BF',title:'老君山 12/25 预报中雪',body:`${S.solo?'你':'你们都'}存了「金顶 雪景」`,btn:'排 12/26–27',act:"planWeekend('ljs')"});
+  else if(LP.dateKey==='wk')r.push({k:'wx2',e:'🌨️',ac:'#4A80BF',title:'老君山 12/25 预报中雪',st:`已排 ${DATES.wk.short}`,body:'12/25 晚上再核对一次',btn:'看行程',act:"goPlan('ljs')"});
+  if(!S.jdzArchived)r.push({k:'arch',e:'📝',ac:C.me,title:'景德镇回来 5 天了，还没存档',body:'小岛问 4 个问题，1 分钟，答完送旅行币',btn:'去存档',act:'startArchive()'});
+  const f=getSpot('dxl');
+  if(!S.solo&&f.fresh&&f.own==='ta'){const QP=planFor('qd'),fp=QP?planPos('dxl',QP):null;
+    r.push({k:'ta',e:'📌',ac:C.ta,title:'余淮存了「大学路 红墙转角」',st:'昨天',body:fp?`已排在青岛行程 D${fp.d+1} ${QP.days[fp.d].items[fp.j].t}`:`离你存的「${getSpot('jt').sn}」步行 8 分钟`,btn:'我也想去',act:"wantToo('dxl')"});}
+  const pend=SP.filter(p=>p.pending);
+  if(pend.length===1){const p=pend[0];r.push({k:'pend',e:'📍',ac:'#C08419',title:`「${p.n}」有 ${p.cands.length} 个同名位置`,body:`${CITIES[p.c].n}的收藏，选一个，导航才准`,btn:'选位置',act:`openConfirm('${p.id}')`});}
+  else if(pend.length>1)r.push({k:'pend',e:'📍',ac:'#C08419',title:`${pend.length} 个点的位置待确认`,body:pend.map(p=>`「${p.n}」`).join(''),btn:'逐个选',act:`openConfirm('${pend[0].id}')`});
+  const old=NP?NP.days.flatMap(d=>d.items).map(i=>getSpot(i.id)).filter(p=>p&&p.src&&monthsOld(p.src.d)>=12):[];
+  if(old.length)r.push({k:'old'+NP.city,e:'🗓️',ac:'#8C6A9E',title:old.length===1?`「${old[0].sn}」的笔记超过 1 年了`:`${CITIES[NP.city].n}行程里 ${old.length} 篇笔记超过 1 年`,body:old.length===1?`${ymText(old[0].src.d)}发的，出发前看看最新评论`:`${old.map(p=>`「${p.sn}」`).join('')}，出发前看看最新评论`,btn:old.length===1?'看笔记':'逐个看',act:`openSpot('${old[0].id}')`});
+  return r;
+}
+
+/* 问小岛 */
+const ASKQ=['元旦 3 天去哪','这周末看雪','你记得我们什么'];
+PAGES.ask=()=>{
+  const html=`<div class="pg"><div class="pg-h"><button class="back" onclick="back()">←</button><div class="pg-ht"><b>小岛</b><span>记得你们 ${MEM.length} 条习惯 · 内容由 AI 生成</span></div></div><div class="pg-b chat" data-k="ask">${S.ask.msgs.map(askMsg).join('')}</div><div class="chat-in"><div class="qr">${ASKQ.map(q=>`<button onclick="askSend('${q}')">${q}</button>`).join('')}</div><div class="inrow"><input id="qin" placeholder="跟小岛说" onkeydown="if(event.key==='Enter')askSend()"><button onclick="askSend()">发送</button></div></div></div>`;
+  return {html,key:'ask'};
+};
+function askMsg(m){
+  if(m.typing)return `<div class="msg ai"><div class="ai-av">岛</div><div class="bub typing"><i></i><i></i><i></i></div></div>`;
+  if(m.ai)return `<div class="msg ai"><div class="ai-av">岛</div><div class="bub">${m.text}${m.btn?`<button class="btn-s dark ask-act" onclick="${m.act}">${m.btn}</button>`:''}</div></div>`;
+  return `<div class="msg me"><div class="bub">${esc(m.text)}</div></div>`;
+}
+function askSend(q){
+  const inp=$('qin')||$('askIn');
+  if(q==null)q=inp?(inp.value.trim()||inp.placeholder.replace(/^问小岛：/,'').replace(/？$/,'')):'';
+  if(!q||q==='跟小岛说')return;
+  const top=S.stack[S.stack.length-1];
+  if(!top||top.p!=='ask')S.stack.push({p:'ask',a:{}});
+  S.ask.msgs.push({text:q},{typing:true});S.keepBottom='ask';render();
+  setTimeout(()=>{S.ask.msgs.pop();S.ask.msgs.push(askReply(q));S.keepBottom='ask';render();},700);
+}
+function askReply(q){
+  const LP=planFor('ljs'),YP=S.plans.find(p=>p.dateKey==='yd'),NP=nextPlan(),toMe="S.stack=[];S.tab='me';push('memory')";
+  if(/xhslink|http|小红书|链接/.test(q))return {ai:1,text:'收到一条链接。我把里面的地点认出来，你挑要存的。识别不扣旅行币。',btn:'识别',act:'S.stack.pop();openSave(true)'};
+  if(/元旦|假期|放假|去哪/.test(q)){
+    if(YP)return {ai:1,text:`元旦已经排了${CITIES[YP.city].n} ${YP.days.length} 天，${stText(YP)}。`,btn:'看行程',act:`goPlan('${YP.city}')`};
+    const q1=SP.filter(p=>p.c==='qd'&&!p.visited),hb=SP.filter(p=>p.c==='heb'&&!p.visited);
+    return {ai:1,text:`元旦 1/1–1/3 放 3 天。收藏里适合的有两座城：<br>· 青岛 ${q1.length} 个点，你们都想去 ${q1.filter(p=>p.own==='both').length} 个，飞 1.5h<br>· 哈尔滨 ${hb.length} 个点，冰雪正当季，飞 3h<br>在地图上把两座城并排看路程和点位。`,btn:'在地图上比较',act:'goHoliday()'};
+  }
+  if(/周末|雪|老君山/.test(q)){
+    if(LP)return {ai:1,text:`老君山已经排在 ${DATES[LP.dateKey].short}。12/25 晚上我再核对一次降雪，没下就提醒你们改期。`,btn:'看行程',act:"goPlan('ljs')"};
+    return {ai:1,text:'老君山 12/25 预报中雪（和风天气），你们都存了「金顶 雪景」，雪后 1–2 天最好拍。12/26–27 正好是周末：高铁 4h 到洛阳，再坐车 2h，周六 7:30 上山。',btn:'排 12/26–27',act:"planWeekend('ljs')"};
+  }
+  if(/存档|景德镇/.test(q)){
+    if(S.jdzArchived)return {ai:1,text:'景德镇已经存档了，记下的条目在「小岛记得的」里。',btn:'去看看',act:toMe};
+    return {ai:1,text:'景德镇 12/13–14 还没存档。我问 4 个问题，点选就行，1 分钟。',btn:'开始存档',act:'S.stack.pop();startArchive()'};
+  }
+  if(/记得|习惯|了解|知道/.test(q)){
+    const W={'两人':'你们','余淮':'余淮','我':'你'};
+    return {ai:1,text:'排行程时我按这些来：<br>'+MEM.slice(0,4).map(m=>`· ${W[m.who]}${esc(m.text)}`).join('<br>')+(MEM.length>4?`<br>还有 ${MEM.length-4} 条。`:'')+'<br>不对的可以删。',btn:'全部看看',act:toMe};
+  }
+  if(/少走|累|改|换/.test(q)&&NP)return {ai:1,text:`改行程在行程页里跟我说，我按那一份改，改一次扣一次旅行币。`,btn:`打开${CITIES[NP.city].n}行程`,act:`goPlan('${NP.city}')`};
+  return {ai:1,text:'我能做这几件：<br>· 假期去哪：按你们的收藏和天数挑城市<br>· 在地图上按天排行程<br>· 出游回来存档，记住你们的习惯<br>比如问我「元旦 3 天去哪」。'};
+}
+
+/* 地图 */
+const FILTERS=[['all','全部'],['both','都想去'],['season','当季'],['new','没去过']];
+PAGES.map=()=>{
+  const m=S.map;
+  if(m.view==='plan'&&!S.plan)m.view=m.city?'city':'country';
+  let svg,title,chips,body;
+  if(m.view==='plan'){
+    svg=svgCity(S.plan.city,true);
+    title=`${CITIES[S.plan.city].n} · ${DATES[S.plan.dateKey].short} · ${S.plan.days.length} 天`;
+    chips=[['all','全部'],...S.plan.days.map((d,i)=>[i,`D${i+1} ${d.label}`])].map(([k,l])=>`<button class="chip ${m.day===k?'on':''}" onclick="setDay(${k==='all'?"'all'":k})">${l}</button>`).join('');
+    body=sheetPlan();
+  }else{
+    const pool=m.view==='city'?SP.filter(p=>p.c===m.city):SP;
+    chips=FILTERS.map(([k,l])=>`<button class="chip ${m.filter===k?'on':''}" onclick="setFilter('${k}')">${l} ${pool.filter(p=>match(p,k)).length}</button>`).join('');
+    if(m.view==='city'){svg=svgCity(m.city,false);title=`${CITIES[m.city].n} · ${pool.length} 个点`;body=sheetCity(m.city);}
+    else{svg=svgCountry();title=`全部城市 · ${SP.length} 个点`;body={body:sheetCountry(),foot:''};}
+  }
+  const back=m.view==='country'?'':`<button class="mt-back" onclick="mapBack()">←</button>`;
+  const html=`${svg}<div class="map-top"><div class="mt-row">${back}<div class="mt-title">${title}</div><button class="addbtn" onclick="openSave()">＋ 存链接</button></div><div class="chips">${chips}</div></div>
+  <div class="sheet ${m.sheet}"><div class="grab" onclick="toggleSheet()"></div><div class="sh-body" data-k="sheet">${body.body}</div>${body.foot?`<div class="sh-foot">${body.foot}</div>`:''}</div>`;
+  return {html,key:m.view==='plan'?'map-plan':m.view==='city'?'map-city':'map-country'};
+};
+function svgCountry(){
+  const m=S.map;
+  let s=`<svg class="mapsvg" viewBox="0 0 390 844"><defs><pattern id="dt" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.1" fill="#DCCDB5"/></pattern></defs><rect width="390" height="844" fill="#EFE6D6"/><rect width="390" height="844" fill="url(#dt)"/>`;
+  const hi=m.ctx==='yd'?['qd','heb']:[];
+  hi.forEach(k=>{const c=CITIES[k];s+=`<line x1="${HOME.x}" y1="${HOME.y}" x2="${c.x}" y2="${c.y}" stroke="#4A80BF" stroke-width="1.6" stroke-dasharray="5 4" opacity=".7"/><text x="${c.gx}" y="${c.gy}" text-anchor="${c.ga}" class="ml-go">${c.go}</text>`;});
+  s+=`<circle cx="${HOME.x}" cy="${HOME.y}" r="11" fill="none" stroke="#2B2119" stroke-opacity=".3"/><circle cx="${HOME.x}" cy="${HOME.y}" r="5" fill="#2B2119"/><text x="${HOME.x}" y="${HOME.y+26}" text-anchor="middle" class="ml">上海 · 出发地</text>`;
+  for(const[k,c]of Object.entries(CITIES)){
+    const all=SP.filter(p=>p.c===k),list=all.filter(p=>match(p,m.filter)),n=list.length;
+    const r=15+Math.min(all.length,9)*.9,both=list.some(p=>p.own==='both'&&!p.visited),done=all.every(p=>p.visited);
+    s+=`<g class="tap" onclick="goCity('${k}')" opacity="${n?1:.3}">${hi.includes(k)?`<circle cx="${c.x}" cy="${c.y}" r="${r+6}" fill="none" stroke="#4A80BF" stroke-width="2"/>`:''}<circle cx="${c.x}" cy="${c.y}" r="${r}" fill="${done?'#BDB1A2':'#2B2119'}"/><text x="${c.x}" y="${c.y+4.5}" text-anchor="middle" class="ml-n">${n}</text><text x="${c.x}" y="${c.y+r+15}" text-anchor="middle" class="ml">${c.n}</text>${both?`<circle cx="${c.x+r*.75}" cy="${c.y-r*.75}" r="7.5" fill="${C.both}" stroke="#fff" stroke-width="1.5"/><text x="${c.x+r*.75}" y="${c.y-r*.75+3.2}" text-anchor="middle" class="ml-h">♥</text>`:''}</g>`;
+  }
+  return s+'</svg>';
+}
+function cityBase(cid){
+  const land='#F3EBDD',water='#CFE0E6';
+  const road=d=>`<path d="${d}" stroke="#FFFBF3" stroke-width="5" fill="none" stroke-linecap="round"/>`;
+  let s=`<rect width="390" height="844" fill="${land}"/>`;
+  if(cid==='qd'){
+    s+=road('M86 150 L92 330')+road('M30 214 L200 206 L300 252 L390 264')+road('M98 248 L158 304')+road('M240 150 L254 322')+road('M182 302 L390 300');
+    s+=`<path d="M0 326 L50 324 L90 322 L125 316 L150 308 L172 312 L195 328 L225 336 L250 342 L263 370 L278 360 L292 340 L312 330 L332 336 L346 366 L364 364 L374 342 L390 336 L390 844 L0 844 Z" fill="${water}"/><rect x="55" y="320" width="6" height="34" fill="${land}"/>`;
+    s+=`<text x="140" y="356" class="ml-w">汇泉湾</text><text x="288" y="392" class="ml-w">浮山湾</text><text x="110" y="414" class="ml-w">黄 海</text>`;
+  }else{
+    s+=road('M0 232 L390 252')+road('M150 150 L172 420')+road('M262 150 L302 420');
+    if(cid==='heb')s+=`<path d="M0 172 C120 166 260 180 390 168 L390 198 C260 210 120 196 0 202 Z" fill="${water}"/><text x="40" y="192" class="ml-w">松花江</text>`;
+    if(cid==='jdz')s+=`<path d="M126 140 C150 220 118 300 146 420 L166 420 C140 300 172 220 148 140 Z" fill="${water}"/><text x="98" y="330" class="ml-w">昌江</text>`;
+    if(cid==='sz')s+=`<ellipse cx="326" cy="304" rx="52" ry="30" fill="${water}"/><text x="300" y="308" class="ml-w">金鸡湖</text>`;
+    if(cid==='dl')s+=`<ellipse cx="296" cy="262" rx="36" ry="112" transform="rotate(14 296 262)" fill="${water}"/><text x="282" y="270" class="ml-w">洱海</text>`;
+    if(cid==='jl')s+=`<path d="M0 300 C100 258 200 300 390 228 L390 254 C200 326 100 286 0 326 Z" fill="${water}"/><text x="240" y="300" class="ml-w">松花江</text>`;
+    if(cid==='ljs')[60,95,130].forEach(r=>s+=`<ellipse cx="222" cy="258" rx="${r*1.3}" ry="${r}" fill="none" stroke="#E2DACB" stroke-width="1.5"/>`);
+  }
+  return s;
+}
+function pinSvg(p,o={}){
+  const col=o.color||(p.visited?'#B3A898':C[p.own]);
+  const r=o.small?7:11;
+  let circ,inner,tc='#fff';
+  if(o.num!=null){circ=`<circle cx="${p.x}" cy="${p.y}" r="${r}" fill="${col}" stroke="#fff" stroke-width="2.5"/>`;inner=o.num;}
+  else if(p.pending){circ=`<circle cx="${p.x}" cy="${p.y}" r="${r}" fill="#fff" stroke="${col}" stroke-width="2.5" stroke-dasharray="3 2.5"/>`;inner='?';tc=col;}
+  else{circ=`<circle cx="${p.x}" cy="${p.y}" r="${r}" fill="${col}" stroke="#fff" stroke-width="2.5"/>`;inner=p.visited?'✓':(p.own==='both'?'♥':'');}
+  const right=p.lb?p.lb!=='l':p.x<320;
+  const lbl=`<text x="${right?p.x+r+4:p.x-r-4}" y="${p.y+4}" text-anchor="${right?'start':'end'}" class="ml-s" ${o.small?'opacity=".7"':''}>${p.sn}</text>`;
+  return `<g class="tap" opacity="${o.dim?.28:1}" onclick="openSpot('${p.id}')">${circ}${o.small?'':`<text x="${p.x}" y="${p.y+4}" text-anchor="middle" class="pin-t" fill="${tc}">${inner}</text>`}${lbl}</g>`;
+}
+function svgCity(cid,plan){
+  let s=`<svg class="mapsvg" viewBox="0 0 390 844">`+cityBase(cid);
+  const spots=SP.filter(p=>p.c===cid);
+  if(plan){
+    const P=S.plan,ids=P.days.flatMap(d=>d.items.map(i=>i.id));
+    spots.filter(p=>!ids.includes(p.id)).forEach(p=>s+=pinSvg(p,{small:true,color:'#C3B8A8'}));
+    P.days.forEach((d,di)=>{const dim=S.map.day!=='all'&&S.map.day!==di;const pts=d.items.map(i=>{const p=getSpot(i.id);return p.x+','+p.y;}).join(' ');s+=`<polyline points="${pts}" fill="none" stroke="${C.d[di]}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity="${dim?.2:.85}"/>`;});
+    P.days.forEach((d,di)=>{const dim=S.map.day!=='all'&&S.map.day!==di;d.items.forEach((it,j)=>s+=pinSvg(getSpot(it.id),{num:j+1,color:C.d[di],dim}));});
+  }else spots.forEach(p=>s+=pinSvg(p,{dim:!match(p,S.map.filter)}));
+  return s+'</svg>';
+}
+function sheetCountry(){
+  const m=S.map;let h='';
+  if(m.ctx==='yd')h+=`<div class="ctx"><span>元旦 1/1–1/3 · 放 3 天 · 从上海出发</span><button class="x" onclick="S.map.ctx=null;render()">×</button></div>`;
+  h+=`<div class="sh-t">点城市进去看点位、排行程</div>`;
+  const rows=Object.entries(CITIES).map(([k,c])=>{const all=SP.filter(p=>p.c===k);return {k,c,all,list:all.filter(p=>match(p,m.filter)),done:all.every(p=>p.visited)};}).filter(r=>r.list.length).sort((a,b)=>(a.done-b.done)||(b.list.length-a.list.length));
+  rows.forEach(r=>{
+    const both=r.all.filter(p=>p.own==='both'&&!p.visited).length,sea=r.all.filter(p=>p.season).length,vis=r.all.filter(p=>p.visited).length;
+    const bits=[`${r.list.length} 个点`];if(both)bits.push(`都想去 ${both}`);if(sea)bits.push(`当季 ${sea}`);if(vis)bits.push(`去过 ${vis}/${r.all.length}`);
+    h+=`<div class="crow" onclick="goCity('${r.k}')"><div class="crow-n">${r.c.n}</div><div class="crow-s">${bits.join(' · ')}</div><div class="crow-g">${r.c.go}</div></div>`;
+  });
+  return h;
+}
+function spotRow(p){
+  const t=[];if(p.season)t.push('<i class="tg tg-sea">当季</i>');if(p.pending)t.push('<i class="tg tg-pend">待确认</i>');if(p.visited)t.push('<i class="tg tg-vis">去过</i>');
+  return `<div class="srow" onclick="openSpot('${p.id}')"><i class="dot" style="background:${p.visited?'#B3A898':C[p.own]}"></i><div class="srow-m"><div class="srow-n">${p.n}${p.own==='both'?' <span class="hrt">♥</span>':''}</div><div class="srow-s">${p.kind} · ${p.dish||p.when}</div></div>${t.join('')}</div>`;
+}
+function sheetCity(cid){
+  const c=CITIES[cid],list=SP.filter(p=>p.c===cid&&match(p,S.map.filter));
+  const rank=p=>(p.visited?10:0)+(p.own==='both'?0:p.own==='me'?1:2)-(p.season?.5:0);
+  let h=`<div class="sh-row"><b class="sh-name">${c.n}</b>${S.solo?`<span class="legend"><i style="background:${C.me}"></i>我</span>`:`<span class="legend"><i style="background:${C.me}"></i>我<i style="background:${C.ta}"></i>余淮<i style="background:${C.both}"></i>都想去</span>`}</div>`;
+  const has=planFor(cid);
+  if(has)h+=`<div class="planbar" onclick="goPlan('${cid}')"><b>已排：${DATES[has.dateKey].short} ${has.days.length} 天</b><span>${stText(has)} ›</span></div>`;
+  h+=list.sort((a,b)=>rank(a)-rank(b)).map(spotRow).join('')||'<div class="empty">这个筛选下没有点</div>';
+  return {body:h,foot:has?'':`<button class="btn dark full" onclick="openPlanSetup('${cid}')">排一次${c.n}出行</button>`};
+}
+function sheetPlan(){
+  const P=S.plan,cap=stepCap();
+  let h=`<div class="sh-row"><b class="sh-name">${CITIES[P.city].n} · ${P.days.length} 天</b><span class="pill">${stText(P)}</span></div>`;
+  h+=`<div class="pl-sub">${DATES[P.dateKey].btn} · ${P.pace}节奏<span class="ai-t">AI 生成</span></div>`+covHtml(P);
+  if(P.sug){const a=getSpot(P.sug.id),b=getSpot(P.sug.rep),o=P.out.find(x=>x.id===a.id);h+=`<div class="sug"><div class="sug-t">${OWNN[a.own]}想去的「${a.sn}」没排进</div><div class="sug-b">${o.why}。可以换掉 D2 的「${b.sn}」（只有你想去，位置也还没确认）。</div><div class="sug-f"><button class="btn-s" onclick="planSwap(false)">不换</button><button class="btn-s dark" onclick="planSwap(true)">换</button></div></div>`;}
+  P.days.forEach((d,di)=>{
+    if(S.map.day!=='all'&&S.map.day!==di)return;
+    const st=parseFloat(d.steps.replace(/[^\d.]/g,'')),over=cap&&st>cap;
+    h+=`<div class="dayh"><i style="background:${C.d[di]}">D${di+1}</i><b>${d.label}</b><span class="${over?'over':''}">${d.items.length?`${d.items.length} 个点 · ${d.steps}${over?`，超过余淮的 ${cap} 万`:''}`:'赶路'}</span></div><div class="day-start">${d.start}</div>`;
+    d.items.forEach((it,j)=>{
+      const p=getSpot(it.id),warn=it.warn||(p.pending?'位置待确认，出发前选一下':'');
+      if(it.seg)h+=`<div class="seg-l">${it.seg}</div>`;
+      h+=`<div class="pi" onclick="openSpot('${p.id}')"><div class="pi-t">${it.t}</div><div class="pi-n" style="background:${C.d[di]}">${j+1}</div><div class="pi-m"><div class="pi-name">${p.n}<i class="dot" style="background:${C[p.own]}"></i></div>${it.note?`<div class="pi-note">${it.note}</div>`:''}${warn?`<div class="pi-warn">${warn}</div>`:''}</div></div>`;
+    });
+  });
+  if(P.out.length&&S.map.day==='all'){h+=`<div class="dayh"><i style="background:#B3A898">未排</i><b>没排进</b></div>`;P.out.forEach(o=>{const p=getSpot(o.id);h+=`<div class="pi out" onclick="openSpot('${p.id}')"><div class="pi-m"><div class="pi-name">${p.n}<i class="dot" style="background:${C[p.own]}"></i></div><div class="pi-note">${o.why}</div></div></div>`;});}
+  h+=`<div class="pc"><div class="pc-t">跟小岛改 · 改一次扣一次旅行币</div>${P.chat.map(msgHtml).join('')}<div class="qr">${P.chips.map(c=>`<button onclick="planSay('${c}')">${c}</button>`).join('')}</div><div class="inrow"><input id="pin" placeholder="比如：第二天下午留空" onkeydown="if(event.key==='Enter')planSend()"><button onclick="planSend()">发送</button></div></div>`;
+  const foot=`<div class="foot-row"><span>${S.solo?'邀请余淮加入后就能看到这份行程':'余淮打开 App 也能看到这份行程'}</span><button class="btn-s" onclick="shareWx()">发到微信</button></div>`;
+  return {body:h,foot};
+}
+function setFilter(f){S.map.filter=f;render();}
+function setDay(d){S.map.day=d;render();}
+function toggleSheet(){const o=['half','full','min'];S.map.sheet=o[(o.indexOf(S.map.sheet)+1)%3];render();}
+function mapBack(){const m=S.map;if(m.view==='plan'){m.view='city';m.city=S.plan.city;}else{m.view='country';}m.sheet='half';render();}
+function goCity(cid,ctx){S.stack=[];S.tab='map';S.modal=null;Object.assign(S.map,{view:'city',city:cid,sheet:'half',filter:'all'});if(ctx)S.map.ctx=ctx;render();}
+function goHoliday(){S.stack=[];S.tab='map';Object.assign(S.map,{view:'country',ctx:'yd',filter:'all',sheet:'half'});render();}
+function goPlan(cid){if(cid)S.plan=planFor(cid);if(!S.plan)return;S.stack=[];S.tab='map';S.modal=null;Object.assign(S.map,{view:'plan',city:S.plan.city,day:'all',sheet:'half'});render();}
+
+/* 排行程 */
+function openPlanSetup(cid,date,days){S.setup={cid,date:date||'yd',days:days||2,pace:'正常',excl:{}};S.modal={type:'setup'};render();}
+function togExcl(id){if(S.setup.excl[id])delete S.setup.excl[id];else S.setup.excl[id]=1;render();}
+function planWeekend(cid){goCity(cid);openPlanSetup(cid,'wk',2);}
+function handPlan(dk,ex){
+  ex=ex||{};
+  const L=DATES[dk].labels;
+  const P={city:'qd',dateKey:dk,days:[
+    {label:L[0],start:'11:00 到青岛，先放行李',steps:'约 1.1 万步',items:[
+      {id:'pcy',t:'12:00',note:'午饭'},
+      {id:'jt',t:'13:30',seg:'步行 6 分钟'},
+      {id:'dxl',t:'14:30',seg:'步行 12 分钟',warn:'下午人多。笔记说 8 点前人少'},
+      {id:'xhs',t:'16:10',seg:'步行 10 分钟',note:'日落约 16:50'}]},
+    {label:L[1],start:'9:30 出门（你们一般 9 点后出门）',steps:'约 1.4 万步',items:[
+      {id:'zq',t:'9:30',note:'海鸥上午多'},
+      {id:'bdg',t:'11:00',seg:'打车 12 分钟'},
+      {id:'tpj',t:'13:30',seg:'步行 15 分钟'},
+      {id:'xmd',t:'16:20',seg:'打车 20 分钟',note:'日落约 16:50'}]}
+  ],out:[{id:'pj',why:'在北边，放 D1 赶不上信号山日落，放 D2 要多绕 40 分钟车程'}],sug:{id:'pj',rep:'tpj'},chat:[],chips:['大学路改到早上','少走点路']};
+  P.days.forEach(d=>d.items=d.items.filter(i=>!ex[i.id]));
+  P.out=P.out.filter(o=>!ex[o.id]);
+  if(ex[P.sug.id]||ex[P.sug.rep])P.sug=null;
+  return P;
+}
+function genPlan(cid,dk,n,ex){
+  ex=ex||{};
+  const c=CITIES[cid],a=c.arr,r5=m=>Math.round(m/5)*5,r10=m=>Math.round(m/10)*10;
+  const rest=SP.filter(p=>p.c===cid&&!p.visited&&!ex[p.id]).sort((x,y)=>(y.own==='both')-(x.own==='both'));
+  const total=a.cap+4*(n-1),pick=rest.slice(0,total),out=rest.slice(total);
+  const pool=[...pick].sort((x,y)=>x.x-y.x),ord=[];if(pool.length)ord.push(pool.shift());
+  while(pool.length){const l=ord[ord.length-1];pool.sort((x,y)=>dist(x,l)-dist(y,l));ord.push(pool.shift());}
+  const cnt=[n>1?Math.min(a.cap,Math.floor(ord.length/n)):Math.min(a.cap,ord.length)];
+  let left=ord.length-cnt[0];for(let i=1;i<n;i++){const k=Math.ceil(left/(n-i));cnt.push(k);left-=k;}
+  const days=[];let at=0;
+  for(let i=0;i<n;i++){
+    const seg=ord.slice(at,at+cnt[i]);at+=cnt[i];
+    let t=i===0?a.t:(c.early?c.early.t:570);
+    const start=i===0?a.s:(c.early?c.early.s:'9:30 出门（你们一般 9 点后出门）');
+    const items=seg.map((p,j)=>{let sg='';if(j){const d=dist(p,seg[j-1]),walk=c.park||d<60,mins=r5(walk?Math.max(5,d/4):d/7+8);sg=(c.park?'景区内步行 ':walk?'步行 ':'打车 ')+mins+' 分钟';t+=mins;}t=r10(t);const it={id:p.id,t:fmt(t),seg:sg};if(c.note&&c.note[p.id])it.note=c.note[p.id];t+=90;return it;});
+    days.push({label:DATES[dk].labels[i],start,steps:seg.length?'约 '+((c.park?0.8:0.5)+seg.length*(c.park?0.4:0.2)).toFixed(1).replace(/\.0$/,'')+' 万步':'',items});
+  }
+  const why=n===1&&a.cap===0?`单程 ${c.go}，1 天只够赶路`:'每天最多排 4 个，放不下';
+  return {city:cid,dateKey:dk,days,out:out.map(p=>({id:p.id,why})),sug:null,chat:[],chips:['少走点路']};
+}
+function startPlan(){
+  const u=S.setup,c=CITIES[u.cid],n=SP.filter(p=>p.c===u.cid&&!p.visited).length;
+  if(S.coins<=0){S.modal=null;toast('旅行币不够，先充值');push('coins');return;}
+  S.log.unshift({d:'12/19',t:`排${c.n} ${u.days} 天`,v:-1});
+  S.modal={type:'load',text:`正在排：算 ${n} 个点之间的路程和日落时间`};render();
+  setTimeout(()=>{
+    S.plan=(u.cid==='qd'&&u.days===2)?handPlan(u.date,u.excl):genPlan(u.cid,u.date,u.days,u.excl);
+    S.plan.excl=u.excl;
+    S.plans.push(S.plan);
+    S.plan.pace=u.pace;S.modal=null;Object.assign(S.map,{view:'plan',city:u.cid,day:'all',sheet:'half'});render();
+  },1300);
+}
+function planSwap(yes){
+  const P=S.plan;
+  if(yes){
+    P.days[1].items=[{id:'zq',t:'9:30',note:'海鸥上午多'},{id:'pj',t:'10:40',seg:'打车 15 分钟',note:'参观约 1.5 小时'},{id:'bdg',t:'13:00',seg:'打车 15 分钟',note:'附近吃午饭'},{id:'xmd',t:'16:20',seg:'打车 20 分钟',note:'日落约 16:50'}];
+    P.days[1].steps='约 1.2 万步';P.out=[{id:'tpj',why:'换成了啤酒博物馆，留在收藏里下次排'}];
+    toast('换好了：D2 去啤酒博物馆，太平角留到下次');
+  }
+  P.sug=null;render();
+}
+function aiType(arr,text,after,key){arr.push({typing:1});S.keepBottom=key;render();setTimeout(()=>{arr.pop();arr.push({ai:1,text});after&&after();S.keepBottom=key;render();},600);}
+function payOne(label){if(S.coins<=0)return false;S.log.unshift({d:'12/19',t:label,v:-1});return true;}
+function planSend(){const v=$('pin').value.trim();if(v)planSay(v);}
+function planSay(t){
+  const P=S.plan;P.chat.push({me:1,text:t});P.chips=[];
+  let reply,next=null;
+  const base=()=>P.city==='qd'&&P.days[0].items.some(i=>i.id==='dxl')?['大学路改到早上','少走点路']:['少走点路'];
+  if(P.wait==='early'){
+    P.wait=null;
+    if(t==='早起一次'){
+      if(!payOne('改青岛行程'))reply='旅行币不够了，充值后再改。';
+      else{
+        const d1=P.days[0],d2=P.days[1];d1.items=d1.items.filter(i=>i.id!=='dxl');d1.items[d1.items.length-1].seg='步行 14 分钟';adjSteps(d1,-0.2);
+        d2.items[0].t='9:10';d2.items[0].seg='打车 10 分钟';d2.items.unshift({id:'dxl',t:'8:00',note:'人少'});d2.start='8:00 出门（为大学路早起一次）';adjSteps(d2,0.2);
+        reply='改好了：大学路挪到 D2 早上 8:00，D1 下午空出一段。扣一次旅行币。';
+      }
+    }else reply='好，不改，没扣币。';
+  }else if(P.wait==='mem'){
+    P.wait=null;
+    if(t==='记住'){MEM.push({id:++memId,who:'两人',text:P.memText,src:'排行程时说的 · 12/19',isNew:true});reply='记下了，以后排行程都按这条来。在「我的 › 小岛记得的」里能改。';}
+    else reply='好，只用在这一次，不写进记忆。';
+  }else if(t==='大学路改到早上'){
+    if(!P.days[0].items.some(i=>i.id==='dxl'))reply='大学路已经排在早上了。';
+    else{P.wait='early';reply='大学路 8 点前人少，可你们一般 9 点后出门（苏州存档）。要为它早起一次吗？';next=['早起一次','不用了'];}
+  }else if(t==='少走点路'){
+    const d=P.days[P.days.length-1];
+    if(CITIES[P.city].park&&!P.cable){
+      if(!payOne('改'+CITIES[P.city].n+'行程'))reply='旅行币不够了，充值后再改。';
+      else{P.cable=true;adjSteps(d,-0.5);d.start+='。上下山坐索道';reply=`上下山改坐索道，D${P.days.length} 降到${d.steps}。索道票要另买。扣一次旅行币。`;}
+    }else if(d.items.length<=2)reply='这天只剩两个点了，再减就空了。';
+    else if(!payOne('改'+CITIES[P.city].n+'行程'))reply='旅行币不够了，充值后再改。';
+    else{const ix=d.items.length-2,rm=d.items.splice(ix,1)[0],p=getSpot(rm.id);d.items[ix].seg='中间空出一段，可以回住处歇一下';P.out.push({id:rm.id,why:'为了少走路去掉了'});adjSteps(d,-0.4);if(P.sug&&P.sug.rep===rm.id)P.sug=null;reply=`D${P.days.length} 去掉了「${p.sn}」，降到${d.steps}。扣一次旅行币。`;}
+  }else{P.wait='mem';P.memText=t;reply='这条要我记住吗？以后排行程都按这个来。';next=['记住','只这次'];}
+  aiType(P.chat,reply,()=>{P.chips=next||base();},'sheet');
+}
+function shareWx(){toast('已生成行程长图，选一个微信聊天发出去');}
+
+/* 点位 */
+function openSpot(id){push('spot',{id});}
+PAGES.spot=a=>{
+  const p=getSpot(a.id),c=CITIES[p.c],old=monthsOld(p.src.d)>=12,CP=planFor(p.c),pos=CP?planPos(p.id,CP):null;
+  let own;
+  if(p.visited)own=`<span class="ow" style="color:#7A6E62">✓ 你们去过</span>`;
+  else if(p.own==='both')own=`<span class="ow" style="color:${C.both}">♥ 你们都想去</span>`;
+  else if(p.own==='me')own=`<span class="ow" style="color:${C.me}">● 我想去</span><span class="ow-s">余淮还没标</span>`;
+  else own=`<span class="ow" style="color:${C.ta}">● 余淮想去</span><button class="btn-s" onclick="wantToo('${p.id}')">我也想去</button>`;
+  const same=!!CP;
+  const tripBtn=same?(pos?`<button class="btn off">已在 D${pos.d+1} 第 ${pos.j+1} 站</button>`:`<button class="btn dark" onclick="addToTrip('${p.id}')">加进${c.n}行程</button>`):`<button class="btn dark" onclick="addToTrip('${p.id}')">排进行程</button>`;
+  const html=`<div class="pg"><div class="pg-b" data-k="spot">
+    <div class="hero" style="background:${HERO[p.c]}"><div class="hero-ref" onclick="toast('打开小红书原笔记')">参考图在原笔记 ›</div></div>
+    <div class="sp-main"><h1>${p.n}</h1><div class="sp-sub">${c.n} · ${p.kind}${p.addr?' · '+p.addr:''}${p.season?'<i class="tg tg-sea">当季</i>':''}</div><div class="own-row">${own}</div></div>
+    ${p.pending?`<div class="card warn-card"><b>位置待确认</b><p>高德在${c.n}找到 ${p.cands.length} 个同名地点，选一个导航才准。</p><button class="btn-s dark" onclick="openConfirm('${p.id}')">选位置</button></div>`:''}
+    ${p.dish?`<div class="card"><div class="card-t">推荐吃什么<span class="ai-t">AI 摘要</span></div><p>${p.dish}</p></div>`:`<div class="card"><div class="card-t">怎么拍<span class="ai-t">AI 摘要</span></div><p>${p.how}</p><button class="lnk" onclick="toast('拖动图钉到你们要站的位置。只有你们俩看得到')">位置不准？拖动图钉</button></div>`}
+    <div class="card"><div class="card-t">什么时候去</div><p>${p.when}</p></div>
+    <div class="card"><div class="card-t">来源</div><p class="src-t">「${p.src.t}」</p><p class="src-a">@${p.src.a} · ${ymText(p.src.d)}发布</p>${old?`<div class="pi-warn">发布超过 1 年，去之前看一眼原文最新评论</div>`:''}<button class="lnk" onclick="toast('打开小红书原笔记')" style="margin-top:6px">打开原文 ›</button></div>
+    ${!p.visited?`<div style="text-align:center;padding:4px 0 16px"><button class="lnk" style="color:var(--sub)" onclick="markVisited('${p.id}')">标记去过</button></div>`:''}
+  </div><button class="fback" onclick="back()">←</button>
+  <div class="bbar"><button class="btn ghost" onclick="${p.pending?`openConfirm('${p.id}')`:`toast('打开高德地图，导航到机位坐标')`}">导航到机位</button>${tripBtn}</div></div>`;
+  return {html,key:'spot'};
+};
+function wantToo(id){const p=getSpot(id);p.own='both';p.fresh=false;toast(`「${p.sn}」现在是你们都想去的点`);render();}
+function markVisited(id){getSpot(id).visited=true;toast('标记为去过');render();}
+function addToTrip(id){
+  const p=getSpot(id);
+  const P=planFor(p.c);
+  if(P){const d=P.days[P.days.length-1];d.items.push({id,t:'待定',seg:'新加的点'});P.out=P.out.filter(o=>o.id!==id);toast(`加到了 D${P.days.length} 末尾，回地图看看顺不顺路`);render();return;}
+  goCity(p.c);openPlanSetup(p.c);
+}
+
+/* 位置确认 */
+function openConfirm(id,fromSave){S.modal={type:'confirm',id,fromSave,sel:0};render();}
+function confirmPos(){
+  const m=S.modal;
+  if(m.fromSave){const it=S.sv.items.find(i=>i.id===m.id);it.pending=false;it.a=it.cands[m.sel];}
+  else{const p=getSpot(m.id);p.pending=false;p.addr=p.cands[m.sel];}
+  S.modal=null;toast('位置已确认');render();
+}
+
+/* 存链接 */
+function openSave(fromClip){S.sv={step:'input'};push('save');if(fromClip)parse();}
+function parse(){
+  if(S.savedHeb){toast('原型里只准备了这一条示例链接');return;}
+  const ta=$('clipta');if(ta&&!ta.value.trim()){toast('先粘贴链接或分享文字');return;}
+  S.clip=false;runParse(false);
+}
+/* 读全图文：服务端按链接读笔记页面，解析正文和图片；读不到时降级截图 */
+function fullItem(x){return x.dup?{...x,c:x.c||'heb',n:getSpot(x.id).n,a:getSpot(x.id).addr||'',on:x.dup==='ta'}:{...x,on:true};}
+function runParse(shots){
+  const prev=shots?S.sv.items:null;
+  const wish=S.sv.wish||'';
+  S.sv={step:'parsing',prog:0,shots,wish};render();
+  [1,2,3].forEach(i=>setTimeout(()=>{S.sv.prog=i;render();},i*550));
+  setTimeout(()=>{
+    const items=shots?HEB_NEW.map(x=>{const p=prev.find(i=>i.id===x.id);return p?{...fullItem(x),on:p.on}:fullItem(x);})
+      :HEB_NEW.map(fullItem);
+    S.sv={step:'result',items,wish,more:false};render();
+  },1900);
+}
+function addShots(){runParse(true);}
+function togItem(i){const it=S.sv.items[i];it.on=!it.on;render();}
+function saveItems(){
+  const on=S.sv.items.filter(i=>i.on&&!i.dup);
+  const wish=(S.sv.wish||'').trim();
+  const res={n:on.length,neu:0,neuBy:{},both:[],dupMe:S.sv.items.filter(i=>i.dup==='me').map(i=>i.n),dupBoth:S.sv.items.filter(i=>i.dup==='both').map(i=>i.n),pend:[],wish};
+  on.forEach(it=>{
+    if(it.dup==='ta'){getSpot(it.id).own='both';res.both.push(it.n);return;}
+    SP.push({id:it.id,c:it.c||'heb',n:it.n,sn:it.sn,own:'me',x:it.x,y:it.y,kind:it.kind,dish:it.dish,how:it.how||'笔记里提到，拍法看原文',when:it.when,season:it.season,pending:it.pending,cands:it.cands,addr:it.pending?'':it.a,src:HEB_SRC});
+    res.neu++;const cc=CITIES[it.c||'heb'].n;res.neuBy[cc]=(res.neuBy[cc]||0)+1;if(it.pending)res.pend.push(it.n);
+  });
+  if(wish)MEM.push({id:++memId,who:'我',text:wish,src:'存链接时说的 · 12/19',isNew:true});
+  S.savedHeb=true;S.sv={step:'done',res};render();
+}
+PAGES.save=()=>{
+  const v=S.sv;let b='',foot='';
+  if(v.step==='input'){
+    b=`<div class="pad"><textarea id="clipta" class="tarea" placeholder="粘贴小红书链接或分享文字">${S.savedHeb?'':CLIP}</textarea>
+    <div class="srcs"><button class="src on">链接 / 文字</button><button class="src" onclick="toast('打开相册选笔记截图，一次最多 9 张')">截图识别</button><button class="src" onclick="toast('输入地名，在指定城市里搜，手动加一个点')">搜地点</button></div>
+    <button class="btn dark full" onclick="parse()">识别地点</button>
+    <div class="howto"><div class="ht-t">从小红书存</div><ol><li>笔记右上角「分享」→「复制链接」</li><li>回到拾光岛，出发页顶部会提示识别</li></ol><div class="ht-t">图集里的地点</div><ol><li>截图保存，选「截图识别」，一次最多 9 张</li></ol></div></div>`;
+  }else if(v.step==='parsing'){
+    const L=v.shots?['读取 3 张截图里的文字','找出图里的地点、拍法和特色菜','在高德匹配哈尔滨、吉林的位置']:['读这篇笔记的正文和图片','提取地点、拍法和特色菜','在高德匹配哈尔滨、吉林的位置'];
+    b=`<div class="pad"><div class="parse">${L.map((t,i)=>`<div class="pr ${i<v.prog?'ok':(i===v.prog?'on':'')}"><i>${i<v.prog?'✓':''}</i>${t}</div>`).join('')}</div></div>`;
+  }else if(v.step==='result'){
+    const n=v.items.filter(i=>i.on&&i.dup!=='me').length;
+    b=`<div class="pad"><div class="note-card"><div class="nc-t">「${HEB_SRC.t}」</div><div class="nc-a"><span>${v.more?'小红书笔记':`@${HEB_SRC.a} · 2026 年 12 月发布`}</span><button class="lnk" onclick="toast('打开小红书原笔记')">原文 ›</button></div></div>
+    ${v.more?`<div class="clip" style="margin:12px 0 0"><div class="clip-m"><b>标题写了 8 个，认出 ${v.items.length} 个</b><span style="white-space:normal">其余地点在笔记图片里。想补全，回存链接页选「截图识别」就行</span></div></div>`:''}
+    <div class="rs-t">为啥想去？跟小岛说一句 <b>不写也行</b></div>
+    <input id="wishIn" value="${esc(S.sv.wish||'')}" oninput="S.sv.wish=this.value" style="width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:13.5px;font-family:inherit;outline:none;background:#fff;color:var(--ink)" placeholder="比如：这家苹果糖下次去青岛要吃">
+    ${[...new Set(v.items.map(i=>i.c||'heb'))].map(cc=>{const g=v.items.filter(i=>(i.c||'heb')===cc);return `<div class="rs-t">识别到 ${g.length} 个地点 · <b>${CITIES[cc].n}</b></div>${g.map(it=>saveRow(it,v.items.indexOf(it))).join('')}`;}).join('')}
+    <button class="lnk add" onclick="toast('输入地名，在笔记里提到的城市范围搜')">＋ 漏了地点？手动搜一个</button></div>`;
+    foot=`<div class="sv-foot"><div class="sv-as">存为 <b style="color:${C.me}">我想去</b>，余淮在地图上能看到</div><button class="btn dark full" onclick="saveItems()" ${n?'':'disabled style="opacity:.4"'}>存 ${n} 个</button></div>`;
+  }else{
+    const r=v.res;
+    b=`<div class="pad done"><div class="ok-c">✓</div><h2>存了 ${r.n} 个点</h2><ul class="done-l">${r.neu?`<li>新加 ${r.neu} 个点（${Object.entries(r.neuBy).map(([k,v])=>`${k} ${v}`).join(' · ')}）</li>`:''}${r.both.map(n=>`<li>「${n}」余淮也存过，现在是你们都想去 ♥</li>`).join('')}${r.dupMe.map(n=>`<li>「${n}」你存过，没有重复存</li>`).join('')}${r.dupBoth.map(n=>`<li>「${n}」你们都存过，跳过</li>`).join('')}${r.pend.map(n=>`<li>「${n}」位置待确认，地图上是虚线图钉</li>`).join('')}${r.wish?`<li>记下了你说的：「${esc(r.wish)}」，下次推荐会参考</li>`:''}</ul>
+    <button class="btn dark full" onclick="goCity('heb')">在地图上看</button><button class="btn ghost full" onclick="back()">回去</button></div>`;
+  }
+  const html=`<div class="pg"><div class="pg-h"><button class="back" onclick="back()">←</button><div class="pg-ht"><b>存链接</b></div></div><div class="pg-b" data-k="save">${b}</div>${foot}</div>`;
+  return {html,key:'save'};
+};
+function saveRow(it,i){
+  const dis=!!it.dup,on=it.on&&!dis;
+  const tag=it.dup==='me'?'<i class="tg tg-vis">你存过</i>':it.dup==='ta'?'<i class="tg tg-both">余淮存过</i>':it.dup==='both'?'<i class="tg tg-vis">你们存过</i>':it.pending?'<i class="tg tg-pend">待确认</i>':'<i class="tg tg-new">新</i>';
+  const sub=it.dup==='me'?'跳过，不重复存':it.dup==='ta'?'存了就变成你们都想去 ♥':it.dup==='both'?'你们都存过，跳过':it.pending?`找到 ${it.cands.length} 个同名位置 <button class="lnk" onclick="event.stopPropagation();openConfirm('${it.id}',true)">选一个 ›</button>`:`${it.a} · ${it.dish?'推荐：'+it.dish:(it.how||'笔记里提到')}`;
+  return `<div class="sv-row ${dis?'dis':''}" onclick="${dis?'':`togItem(${i})`}"><i class="cb ${on?'on':''}">${on?'✓':''}</i><div class="sv-m"><div class="sv-n">${it.n}</div><div class="sv-s">${sub}</div></div>${tag}</div>`;
+}
+
+/* 存档对话 */
+const AQ=[
+  {q:'陶溪川傍晚那组照片，你们满意吗？',opts:['很满意','一般','没拍成']},
+  {q:'按行程算，第 1 天走了 2 万步左右。余淮累不累？',opts:['刚好','有点累','太累了']},
+  {q:'三宝村那个点，导航到的位置对吗？',opts:['对的','偏了，找了一会','没找到']},
+  {q:'还有要我记住的吗？可以直接打字。',opts:['余淮不吃辣','下次住近一点','没有了']}
+];
+function startArchive(){
+  if(!S.arch.started)S.arch={started:true,stage:'confirm',q:0,sub:null,mem:[],fix:false,done:false,went:'',opts:['都去了','雕塑瓷厂没去'],msgs:[{ai:1,text:'景德镇 12/13–14 的行程排了 4 个点：陶溪川、御窑厂、三宝村、雕塑瓷厂。先确认：实际都去了吗？这一步不算 4 问。'}]};
+  push('archive');
+}
+function archSend(){const v=$('ain').value.trim();if(v)archAnswer(v);}
+function archAnswer(t){
+  const A=S.arch;
+  if(A.done){finishArchive();return;}
+  A.msgs.push({me:1,text:t});A.opts=[];
+  let reply='记下了。',mem=null,next=true,after=null;
+  if(A.stage==='confirm'){
+    if(t==='都去了'||t==='雕塑瓷厂没去'){
+      A.stage=null;
+      if(t==='都去了'){reply='好，4 个点都标成“去过”，仪表盘和地图跟着变。再问你 4 个问题，答完送旅行币。';A.went='4 个点标成去过';}
+      else{getSpot('dscc').visited=false;reply='好，「雕塑瓷厂」不算去过，其他 3 个标成“去过”。再问你 4 个问题，答完送旅行币。';A.went='3 个点标成去过，雕塑瓷厂没去';}
+      after=()=>{A.q=0;A.msgs.push({ai:1,text:AQ[0].q});A.opts=AQ[0].opts;};
+    }else{reply='先点选：这 4 个点都去了吗？';after=()=>{A.opts=['都去了','雕塑瓷厂没去'];};}
+  }else if(A.sub==='why'){
+    A.sub=null;
+    mem={who:'两人',text:t==='人太多'?'热门机位人多拍不成，尽量排在开门时或工作日':t==='天黑得太快'?'冬天傍晚的点要提前 30 分钟到':t==='没找到机位'?'机位要导航到具体站位，不是景点大门':t};
+    reply='记下了：'+mem.text+'。';
+  }else if(A.q===0){
+    if(t==='很满意'){mem={who:'两人',text:'傍晚的街区机位拍得满意，同类点排在傍晚'};reply='记下了。以后同类的点排在傍晚。';}
+    else if(t==='一般'){mem={who:'两人',text:'街区类机位不用专门等傍晚'};reply='记下了，这类点不再专门排傍晚。';}
+    else if(t==='没拍成'){A.sub='why';reply='是什么原因？';next=false;}
+    else mem={who:'两人',text:t};
+  }else if(A.q===1){
+    const map={'刚好':'一天 2 万步左右可以','有点累':'一天 1.5 万步以内','太累了':'一天 1.2 万步以内，中间要有能坐下的点'};
+    mem={who:'余淮',text:map[t]||t};reply=map[t]?`记下了：余淮${map[t]}。以后排行程按这个控制每天的路程。`:'记下了。';
+  }else if(A.q===2){
+    if(t==='对的')reply='好。';
+    else if(t.startsWith('偏了')||t==='没找到'){A.fix=true;reply='可以在地图上把图钉拖到你们实际拍照的地方，下次导航就直接到那。我先把三宝村标成待确认。';}
+  }else if(A.q===3){
+    if(t==='没有了')reply='好。';
+    else if(t==='余淮不吃辣'){mem={who:'余淮',text:'不吃辣，排餐厅时避开'};reply='记下了：余淮不吃辣，排餐厅时避开。';}
+    else if(t==='下次住近一点'){mem={who:'两人',text:'住处离第一天的点近一点'};reply='记下了：住处离第一天的点近一点。';}
+    else{const ta=/余淮/.test(t);mem={who:ta?'余淮':'两人',text:ta?t.replace(/^余淮/,''):t};reply=`记下了：${t}。`;}
+  }
+  if(mem){mem.src='景德镇存档 · 12/19';A.mem.push(mem);}
+  aiType(A.msgs,reply,()=>{
+    if(after){after();return;}
+    if(!next){A.opts=['人太多','天黑得太快','没找到机位'];return;}
+    A.q++;
+    if(A.q<AQ.length){A.msgs.push({ai:1,text:AQ[A.q].q});A.opts=AQ[A.q].opts;}
+    else{A.done=true;A.msgs.push({card:1});A.opts=['完成'];}
+  },'chat');
+}
+function finishArchive(){
+  const A=S.arch;
+  A.mem.forEach(m=>MEM.push({...m,id:++memId,isNew:true}));
+  S.log.unshift({d:'12/19',t:'景德镇存档',v:1});
+  S.jdzArchived=true;
+  if(A.fix){const p=getSpot('sbc');p.pending=true;p.cands=['三宝国际陶艺村 · 正门停车场','三宝村 溪边作坊区'];}
+  S.stack=[];S.tab='home';toast('景德镇已存档，送的旅行币已到账');render();
+}
+function msgHtml(m){
+  if(m.typing)return `<div class="msg ai"><div class="ai-av">岛</div><div class="bub typing"><i></i><i></i><i></i></div></div>`;
+  if(m.card){const A=S.arch,W={'两人':'both','我':'me','余淮':'ta'};return `<div class="msg ai"><div class="ai-av">岛</div><div class="bub sumc"><div class="sc-t">存好了${A.mem.length?`，这次记下 ${A.mem.length} 条`:''}</div>${A.went?`<div class="sc-i"><span class="who w-fix">去过</span>${A.went}</div>`:''}${A.mem.map(m=>`<div class="sc-i"><span class="who w-${W[m.who]}">${m.who==='两人'?'你们':m.who}</span>${esc(m.text)}</div>`).join('')}${A.fix?`<div class="sc-i"><span class="who w-fix">待办</span>三宝村的位置，去地图上拖一下图钉</div>`:''}<div class="sc-c">+2 旅行币</div><div class="sc-n">下次排行程会用到。在「我的 › 小岛记得的」里能改。</div></div></div>`;}
+  if(m.ai)return `<div class="msg ai"><div class="ai-av">岛</div><div class="bub">${m.text}</div></div>`;
+  return `<div class="msg me"><div class="bub">${esc(m.text)}</div></div>`;
+}
+PAGES.archive=()=>{
+  const A=S.arch;
+  const html=`<div class="pg"><div class="pg-h"><button class="back" onclick="back()">←</button><div class="pg-ht"><b>景德镇存档</b><span>12/13–12/14 · 2 天 · 4 个点 · 内容由 AI 生成</span></div></div><div class="pg-b chat" data-k="chat">${A.msgs.map(msgHtml).join('')}</div><div class="chat-in"><div class="qr">${A.opts.map(o=>`<button onclick="archAnswer('${o}')">${o}</button>`).join('')}</div>${A.done?'':`<div class="inrow"><input id="ain" placeholder="也可以直接打字" onkeydown="if(event.key==='Enter')archSend()"><button onclick="archSend()">发送</button></div>`}</div></div>`;
+  return {html,key:'archive'};
+};
+
+/* 我的 */
+PAGES.me=()=>{
+  const vis=SP.filter(p=>p.visited),vc=new Set(vis.map(p=>p.c)).size,NP=nextPlan();
+  const trips=[];
+  [...S.plans].sort((x,y)=>DORD[x.dateKey]-DORD[y.dateKey]).forEach(P=>trips.push(`<div class="mrow" onclick="goPlan('${P.city}')"><b class="ic">${CEMO[P.city]}</b><span>${CITIES[P.city].n} · ${DATES[P.dateKey].short} · ${P.days.length} 天</span><em class="st">${stText(P)}</em><i>›</i></div>`));
+  trips.push(S.jdzArchived?`<div class="mrow" onclick="toast('景德镇 12/19 已存档')"><b class="ic">🏺</b><span>景德镇 · 12/13–14</span><em>已存档</em><i>›</i></div>`:`<div class="mrow" onclick="startArchive()"><b class="ic">🏺</b><span>景德镇 · 12/13–14</span><em class="st hot">待存档</em><i>›</i></div>`);
+  trips.push(`<div class="mrow" onclick="toast('苏州 11/10 已存档')"><b class="ic">🏯</b><span>苏州 · 11/08–09</span><em>已存档</em><i>›</i></div>`);
+  const tog=k=>`<button class="tog ${S[k]?'on':''}" onclick="S['${k}']=!S['${k}'];render()"></button>`;
+  const html=`<div class="tabpg" data-k="me">
+  <div class="me-head"><div class="me-av">${S.solo?'<span class="av me">耿</span>':'<span class="av me">耿</span><span class="av ta">淮</span>'}</div><div><h2>${S.solo?'耿耿':'耿耿 和 余淮'}</h2><p>囤点型情侣 · ${NP?'下一站 '+CITIES[NP.city].n:'下一站还没定'}</p></div></div>
+  <div class="stats"><div class="stat"><b>${SP.length}</b><span>收藏点位</span></div><div class="stat"><b>${vc}</b><span>去过城市</span></div><div class="stat"><b class="c">${vis.length}</b><span>去过的点</span></div></div>
+  <div class="sec-t">行程</div><div class="menu">${trips.join('')}</div>
+  <div class="sec-t">我们的岛</div><div class="menu">
+    <div class="mrow" onclick="push('space')"><b class="ic">💞</b><span>双人空间</span><em>${S.solo?'还没邀请':'已绑定余淮'}</em><i>›</i></div>
+    <div class="mrow" onclick="push('memory')"><b class="ic">🧠</b><span>小岛记得的</span><em>${MEM.length} 条</em><i>›</i></div>
+    <div class="mrow" onclick="push('coins')"><b class="ic">🪙</b><span>旅行币</span><em>余额 ${S.coins}</em><i>›</i></div>
+    <div class="mrow lock" onclick="push('memoir')"><b class="ic">📖</b><span>回忆录 🔒</span><em>v1.1</em><i>›</i></div>
+    <div class="mrow" onclick="toast('导出成表格：地名、坐标、原文链接、谁存的')"><b class="ic">📦</b><span>导出收藏</span><i>›</i></div>
+  </div>
+  <div class="sec-t">设置</div><div class="menu">
+    <div class="mrow"><b class="ic">📋</b><span>剪贴板识别</span><em>打开 App 时读一次</em>${tog('clipOn')}</div>
+    <div class="mrow"><b class="ic">🔔</b><span>提醒推送</span><em>每天最多 1 条</em>${tog('pushOn')}</div>
+    <div class="mrow" onclick="toast('隐私政策、用户协议、AI 生成内容说明')"><b class="ic">💚</b><span>关于拾光岛</span><i>›</i></div>
+  </div></div>`;
+  return {html,key:'me'};
+};
+PAGES.memory=()=>{
+  let b=`<div class="pad"><p class="lead">小岛排行程时按这些来。不对的删掉，下次就不用了。</p>`;
+  [['两人','你们俩'],['余淮','余淮'],['我','我']].forEach(([g,l])=>{const list=MEM.filter(m=>m.who===g);if(!list.length)return;b+=`<div class="mg-t">${l}</div><div class="mg">${list.map(m=>`<div class="mi"><div class="mi-m"><div class="mi-t">${m.isNew?'<i class="tg tg-new">新</i> ':''}${esc(m.text)}</div><div class="mi-s">${m.src}</div></div><button class="x" onclick="delMem(${m.id})">×</button></div>`).join('')}</div>`;});
+  b+=`</div>`;
+  return {html:`<div class="pg"><div class="pg-h"><button class="back" onclick="back()">←</button><div class="pg-ht"><b>小岛记得的</b><span>${MEM.length} 条</span></div></div><div class="pg-b" data-k="mem">${b}</div></div>`,key:'memory'};
+};
+function delMem(id){MEM=MEM.filter(m=>m.id!==id);toast('删了，下次排行程不再用这条');render();}
+PAGES.coins=()=>{
+  const tbd='<b class="tbd">待定</b>';
+  const b=`<div class="pad"><div class="coin-b"><div class="cb-l">旅行币余额</div><div class="cb-n">${S.coins}</div></div>
+  <div class="card"><div class="card-t">怎么扣</div><div class="kv"><span>排一次行程</span>${tbd}</div><div class="kv"><span>跟小岛改一次行程</span>${tbd}</div><div class="kv"><span>识别链接、截图</span><b>免费</b></div><div class="kv"><span>出游存档</span><b>免费，答完送币（数量待定）</b></div></div>
+  <div class="card"><div class="card-t">充值</div><div class="kv"><span>档位和价格</span>${tbd}</div><p class="card-p">开发完成后按实测的模型和地图调用成本定价。</p><button class="btn dark full" onclick="toast('原型不接支付')">充值</button></div>
+  <div class="card"><div class="card-t">记录</div>${S.log.map(l=>`<div class="kv"><span>${l.d}　${l.t}</span><b class="${l.v>0?'plus':''}">${l.v>0?'到账':'扣币'}</b></div>`).join('')}</div></div>`;
+  return {html:`<div class="pg"><div class="pg-h"><button class="back" onclick="back()">←</button><div class="pg-ht"><b>旅行币</b></div></div><div class="pg-b" data-k="coins">${b}</div></div>`,key:'coins'};
+};
+PAGES.memoir=()=>({html:`<div class="pg"><div class="pg-h"><button class="back" onclick="back()">←</button><div class="pg-ht"><b>回忆录</b></div></div><div class="pg-b"><div class="lock-page"><div class="li">🔒</div><h2>回忆录</h2><p>v1.1 上线</p></div></div></div>`,key:'memoir'});
+PAGES.space=()=>{
+  const b=`<div class="pad">
+    <div class="card"><div class="card-t">${S.solo?'绑定状态 · 还没邀请':'绑定状态'}</div><p>${S.solo?'一个人也能先用：存、看、排、存档都能用，只是不显示对方相关的内容。':'已绑定余淮 · 12/06 加入。两人的收藏在同一张地图上，行程共用。'}</p></div>
+    <div class="card"><div class="card-t">出发地</div><p>上海。假期卡的路程、行程第 1 天的到达时间都从这算，两人共用。</p><button class="lnk" onclick="toast('修改常驻城市')">修改 ›</button></div>
+    <div class="card"><div class="card-t">邀请另一半</div><p>用微信把邀请发给余淮，接受后两人的收藏合到一张地图。</p><button class="btn-s dark" onclick="toast('生成邀请链接，走微信分享')">微信邀请</button></div>
+    <div class="card"><div class="card-t">解绑</div><p>每人带走自己存的点；行程和“两人”的记忆双方各留一份。</p><button class="lnk" onclick="toast('解绑后每人带走自己存的点')">解绑 ›</button></div>
+    <div class="card"><div class="card-t">演示：单人模式</div><p>看看对方还没加入时 App 长什么样：隐藏对方相关的内容，存、看、排、存档照常。</p><button class="btn-s ${S.solo?'dark':''}" onclick="S.solo=!S.solo;toast(S.solo?'单人模式：隐藏对方相关内容':'回到双人模式');render()">${S.solo?'回到双人模式':'切换到单人模式'}</button></div>
+  </div>`;
+  return {html:`<div class="pg"><div class="pg-h"><button class="back" onclick="back()">←</button><div class="pg-ht"><b>双人空间</b><span>邀请 · 解绑 · 出发地</span></div></div><div class="pg-b" data-k="space">${b}</div></div>`,key:'space'};
+};
+
+/* 弹层 */
+function modalHtml(){
+  const m=S.modal;let h='';
+  if(m.type==='setup'){
+    const u=S.setup,c=CITIES[u.cid],cand=SP.filter(p=>p.c===u.cid&&!p.visited),n=cand.length,pend=SP.filter(p=>p.c===u.cid&&p.pending).length;
+    const mem=MEM.slice(-4).reverse();
+    h=`<div class="mo-h"><b>排一次${c.n}出行</b><button class="x" onclick="closeModal()">×</button></div>
+    <div class="mo-l">日期</div><div class="seg">${Object.entries(DATES).map(([k,d])=>`<button class="${u.date===k?'on':''}" onclick="S.setup.date='${k}';render()">${d.btn}</button>`).join('')}</div>
+    <div class="mo-l">在${c.n}玩几天</div><div class="seg">${[1,2,3].map(x=>`<button class="${u.days===x?'on':''}" onclick="S.setup.days=${x};render()">${x} 天</button>`).join('')}</div>
+    <div class="mo-l">节奏</div><div class="seg">${['轻松','正常','暴走'].map(p=>`<button class="${u.pace===p?'on':''}" onclick="S.setup.pace='${p}';render()">${p}</button>`).join('')}</div>
+    <div class="mo-l">要排的点</div><div class="mo-v" style="margin-bottom:8px">${c.n}没去过的 ${n} 个，都想去的先排${pend?`；${pend} 个位置待确认`:''}。不想要的点掉，勾掉的不参与这次排程</div>${cand.map(p=>`<div class="sv-row" style="margin:6px 0" onclick="togExcl('${p.id}')"><i class="cb ${u.excl[p.id]?'':'on'}">${u.excl[p.id]?'':'✓'}</i><div class="sv-m"><div class="sv-n">${p.n}</div><div class="sv-s">${p.kind} · ${p.when}</div></div>${p.own==='both'?'<i class="tg tg-both">都想去</i>':''}</div>`).join('')}
+    <div class="mo-l">小岛会参考</div><div class="mo-mem">${mem.map(x=>`<div>✓ ${x.who==='余淮'?'余淮':x.who==='我'?'我':''}${esc(x.text)}<span>${x.src}</span></div>`).join('')}</div>
+    ${planFor(u.cid)?`<div class="mo-warn">${c.n}已经排过一份。新排的和它并存，都在「我的 › 行程」里</div>`:''}
+    <button class="btn dark full" onclick="startPlan()">开始排 · 扣一次旅行币</button><div class="mo-f">余额 ${S.coins} 币 · 单价待定</div>`;
+  }else if(m.type==='confirm'){
+    const it=m.fromSave?S.sv.items.find(i=>i.id===m.id):getSpot(m.id),city=m.fromSave?'哈尔滨':CITIES[it.c].n;
+    h=`<div class="mo-h"><b>「${it.n}」在哪？</b><button class="x" onclick="closeModal()">×</button></div>
+    <div class="mo-s">笔记里写的是“${it.n}”，高德在${city}找到 ${it.cands.length} 个地方：</div>
+    ${it.cands.map((c,i)=>`<div class="cand ${m.sel===i?'on':''}" onclick="S.modal.sel=${i};render()"><i></i>${c}</div>`).join('')}
+    <button class="lnk" onclick="toast('在地图上拖动图钉到实际位置')">都不对，在地图上拖图钉</button>
+    <button class="btn dark full" onclick="confirmPos()">用这个位置</button>`;
+  }else if(m.type==='load'){
+    h=`<div class="mo-load"><div class="spin"></div>${m.text}</div>`;
+  }
+  return `<div class="modal-bg" onclick="${m.type==='load'?'':'closeModal()'}"></div><div class="modal">${h}</div>`;
+}
+
+/* 说明栏 */
+const NOTES={
+  home:['出发页',[
+    '从上到下：收藏仪表盘、问小岛、剪贴板提示（有链接才出现）、出行轮播、小岛提醒。轮播卡片压得矮，一打开就能看到第一条提醒。',
+    '仪表盘：存了多少个点、几座城，环形图是去过的比例；白色面板把还没去的点按“都想去 / 我想去 / 余淮想去”分开。点一下进地图。',
+    '小岛是你们俩共用的出行助手，渐变描边，是这一页最醒目的入口。假期去哪、排周末、存档，都在输入框里说；点头像那一行看它记得哪些习惯。',
+    '剪贴板提示：App 回到前台时读一次剪贴板，认出小红书链接才出现。和右上角“＋ 存链接”同为珊瑚色，都是“存”。',
+    '出行轮播：第一张是下一次出行（日期、每天从哪到哪，圆点是收藏的点，实心表示已排）；排了多份行程依次往后；元旦还没排时，后面跟青岛、哈尔滨两张候选，点进地图比较。',
+    '小岛提醒每条只有一行标题、一行说明、一个按钮。顺序：天气、存档、对方新存、位置待确认、行程里超过 1 年的笔记。老君山排好以后，天气那条改成“已排 12/26–27 · 12/25 晚上再核对一次”。',
+    '触发条件：行程结束次日提醒存档，最多 2 次；对方新存的点和你的点同城、步行 15 分钟内；天气只看收藏里的当季点。推送每天最多 1 条，同一条一周内不重复；“附近有收藏”不推送。'
+  ]],
+  ask:['问小岛',[
+    '小岛记得你们的习惯，回答都落到一个按钮上：去地图比较城市、看行程、开始存档、看它记得什么。',
+    '行程不在对话里排。排程要看地图，在地图上排；排好以后在行程页里跟小岛说怎么改。',
+    '问答不扣旅行币，排一次、改一次才扣。',
+    '原型只认几类说法：假期去哪、周末看雪、存档、记得什么、改行程、链接。正式版由大模型判断意图，再带到同样这几个入口。'
+  ]],
+  'map-country':['地图 · 全部城市',[
+    '先看收藏分布在哪些城市，再进城市排。气泡数字跟着筛选变；粉色心表示这座城有你们都想去的点；灰色是都去过了。',
+    '从出发页的假期卡进来时，画出从出发地到候选城市的线和交通时间。',
+    '筛选只有四个：全部、都想去、当季、没去过。',
+    '全国视图不画国界轮廓。正式版用高德底图（带审图号），不自己画中国地图。'
+  ]],
+  'map-city':['地图 · 城市',[
+    '图钉颜色就是谁想去：橙＝我，青＝余淮，粉色心＝都想去；灰色勾＝去过；虚线问号＝位置待确认。',
+    '规划只有一个入口：底部“排一次 X 出行”。',
+    '底图和坐标用高德 SDK，坐标统一 GCJ-02。商用授权（竞品调研里查到 5 万元/年起）要算进成本。'
+  ]],
+  'map-plan':['地图 · 排好的行程',[
+    '输入：点位坐标、最佳时段、开放时间、两人的记忆条目、节奏。路程用高德路径规划 API 算，顺序由大模型排，再用规则校验：日落点排在日落前，每天步数不超上限。',
+    '“都想去 2/2 · 我 4/4 · 余淮 2/3”：两人各自想去的点排进了几个。没排进的写原因，再给一个换法，用户点“换”或“不换”。',
+    '排一次、改一次各扣一次旅行币，单价待定。随口提的要求，小岛会问要不要记住。',
+    '两人共用一个空间，行程排好余淮打开 App 就能看到，不做站内发送和确认。要商量就在微信里说，“发到微信”生成一张行程长图。',
+    '同城可以有多份不同日期的行程，各自独立，重排不覆盖，在“我的 › 行程”里都能找到。',
+    '美食店按饭点插入行程：午饭 11:30–13:00、晚饭 17:30–19:00，和前后景点顺路兼顾（示例：青岛 D1 12:00 劈柴院午饭）。',
+    '原型只给“青岛 · 2 天”写了逐站数据。其他城市按就近顺序生成：第 1 天从到达时间开始排（老君山第 1 天只赶路），时间取整到 10 分钟。'
+  ]],
+  save:['存链接',[
+    '小红书里“分享 → 复制链接”，App 回到前台时读一次剪贴板，只认小红书链接，出发页顶部出提示。OPPO、vivo、小米、荣耀的剪贴板标准允许前台识别链接；在 App 里手动粘贴走系统粘贴控件，不用读权限。Android 12 起系统会弹“已读取剪贴板”；“我的”里能关掉这项。',
+    '服务端按链接读这篇笔记的页面，解析正文文字和图片，大模型提取地点、拍法和特色菜；用户存一篇、解析一篇，不做批量。读不到时（笔记被删、风控拦截）降级提示截图；视频笔记 v1 只读标题和封面，视频解析放 v1.1。',
+    '存的时候可以留一句「为什么想去、什么时候想去」（可不填），比如「这家苹果糖下次去青岛要吃」。留言记进小岛的记忆，推荐和排程时参考。',
+    '解析：笔记正文和图片 → 大模型提取地名、拍法、特色菜 → 高德 POI 搜索限定城市（city_limit）→ 匹配度低的标“待确认”，让用户在候选里选。截图直接送大模型读，不另接 OCR 接口：一张约 0.007 元，通用 OCR 接口首档每次 0.08 元。',
+    '不存原文原图，只存提取后的结构化信息：地名、类型、坐标、拍法、特色菜、原文链接、作者、发布时间。单篇解析、用户主动触发，上线前法务评估一次。',
+    '美食店和景区是并列的独立地名；美食店存店名、坐标、类型（美食）和推荐特色菜（示例：马迭尔冷饮厅、老昌春饼），做攻略对比用。',
+    '一篇笔记识别出多座城时（示例是哈尔滨+吉林），结果按城市分段，各存各的城。',
+    '去重：你存过的跳过；余淮存过的，存了就变成都想去。',
+    '识别免费，不扣旅行币。'
+  ]],
+  spot:['点位',[
+    '导航用高德 URI 深链，传机位坐标而不是地名，免得导到景点大门。',
+    '笔记发布超过 12 个月，在来源里标出来。',
+    '拖动图钉只对你们俩可见。私有标注算不算《地图管理条例》第 33 条的“上传标注服务”：尚未核实，上线前要问律师。',
+    '参考图不存，点了跳原笔记。'
+  ]],
+  archive:['存档对话',[
+    '行程结束次日，出发页提醒存档。第一步先确认实际去了哪些点，确认后行程内的点自动标“去过”——“去过”只从这里产生，不提供手动标记。这一步不算 4 问。',
+    '问题从这次行程的数据生成，从去了的点里问：哪天走得多、哪个点导航可能偏了。',
+    '以点选为主，随时可以打字。每个回答落成一条记忆，在“我的 › 小岛记得的”里能看、能删。',
+    '存档免费，答完送旅行币（数量待定）。这是小岛拿到出游反馈的主要入口，所以不收费。',
+    '余淮那边收到同样的提醒，两人分别回答；答案不一致时两条都保留、各标来源。'
+  ]],
+  me:['我的',[
+    '顶部是两人的头像和三个数字：收藏点位、去过城市、去过的点。',
+    '行程：排好的、待存档、已存档都在这里，点进去是地图上的行程或存档对话。',
+    '我们的岛：双人空间（邀请、解绑、出发地）、小岛记得的、旅行币、回忆录（v1.1，先锁住）、导出收藏。',
+    '设置：剪贴板识别和提醒推送都能关；推送每天最多 1 条。'
+  ]],
+  memory:['小岛记得的',[
+    '每条都写成排行程时能直接用的约束，并写明来源。v1 的 6 维打分画像改成了这种条目，因为分数没法直接拿来排程。',
+    '存档后新记下的条目标“新”。删掉的，下次排程不再用。',
+    '排行程的弹窗里会列出这次参考哪几条。'
+  ]],
+  coins:['旅行币',[
+    '只在两处扣币：排一次行程、跟小岛改一次行程。识别和存档免费，存档还送币。',
+    '单价、赠送数量、充值档位都待定：开发完成后实测每次排程的模型和地图调用成本再定。'
+  ]],
+  memoir:['回忆录',['v1.1 再做。入口先放着，锁住。']],
+  space:['双人空间',[
+    '一个人也能先用：存、看、排、存档全部可用，隐藏对方相关的元素（对方新存的提醒、对方的图钉颜色、覆盖率里的对方），对方加入后自动补全。',
+    '出发地：新建空间时引导填常驻城市，两人共用，可改。假期卡的路程、行程第 1 天的到达时间都从这算。',
+    '解绑时每人带走自己存的点；行程和“两人”的记忆双方各留一份。',
+    '页面里的开关是原型演示：切换后即时看到单人模式下各页面的样子。'
+  ]]
+};
+const JUMPS=[['出发',"jump('home')"],['问小岛',"jump('ask')"],['地图',"jump('map')"],['存链接',"jump('save')"],['青岛行程',"jump('plan')"],['景德镇存档',"jump('archive')"],['小岛记得的',"jump('memory')"],['旅行币',"jump('coins')"],['双人空间',"jump('space')"],['重置',"location.reload()"]];
+function jump(k){
+  S.modal=null;S.stack=[];
+  if(k==='home'||k==='map'){S.tab=k;render();return;}
+  if(k==='save'){S.tab='home';openSave();return;}
+  if(k==='ask'){S.tab='home';askSend('元旦 3 天去哪');return;}
+  if(k==='plan'){if(!planFor('qd')){const P=handPlan('yd');P.pace='正常';S.plans.push(P);}goPlan('qd');return;}
+  if(k==='archive'){S.tab='home';if(S.jdzArchived){toast('景德镇已经存档了');render();return;}startArchive();return;}
+  S.tab='me';push(k);
+}
+function renderNotes(key){
+  const n=NOTES[key];if(!n)return;
+  $('notes').innerHTML=`<div class="jump">${JUMPS.map(j=>`<button onclick="${j[1]}">${j[0]}</button>`).join('')}</div><h3>${n[0]}</h3><ul>${n[1].map(x=>`<li>${x}</li>`).join('')}</ul>`;
+}
+
+/* 预置一份已排好的老君山周末行程：演示“下一次出行”卡片和天气核对提醒 */
+(function(){const P=genPlan('ljs','wk',2);P.pace='正常';S.plans.push(P);})();
+
+render();
+</script>
+</body>
+</html>

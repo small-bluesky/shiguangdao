@@ -1,53 +1,59 @@
 # 拾光岛 · Glow Island
 
-情侣旅行打卡点收藏助手。把你们囤的打卡点，变成每一次值得纪念的出发。
+拾光岛是一款给两个人用的 Android 旅行助手。把想去的地方存到同一张地图，问小岛假期去哪儿，再按两个人的偏好安排行程。旅途中能临时改计划，回来后还能告诉小岛“下次别走这么多路”。
 
-- 双人空间 = "我们的岛"，收藏点 = 岛上的坐标
-- 核心闭环：存小红书笔记（读全图文提取地点/拍法/特色菜）→ 地图落点 → 假期/周末主动激活 → 排程（ILS+饭点+规则校验）→ 出行 → 存档对话成记忆 → 越用越懂你们
-- 商业化：核心功能免费 + 旅行币用量包（排程/改程扣币），回忆录为 v1.1 情感付费点
-- 平台：Android 单端（Kotlin + Compose + Material 3），服务端 Ktor 3
+[观看演示 · 3:10](demo/walkthrough.mp4) · [截图与字幕](demo/README.md) · [交互原型](docs/design/prototype/index.html) · [运行指南](docs/engineering/running.md) · [全部文档](docs/README.md)
 
-## 项目状态（2026-12-20 阶段性交付）
+<p>
+  <img src="demo/screens/home.png" width="23%" alt="出发页和两人的旅行建议">
+  <img src="demo/frames/02_map.png" width="23%" alt="共享收藏地图">
+  <img src="demo/frames/04_plan.png" width="23%" alt="参考记忆生成的行程">
+  <img src="demo/frames/08_memory.png" width="23%" alt="可查看和删除的记忆">
+</p>
 
-- [x] 创意构思、PRD v2.2（三轮澄清定稿）、技术文档 v1.1、可交互原型 v2.2（390×844 走查通过）
-- [x] 需求规格（spec.md，F0–F7 约 100 条 EARS）、技术设计（design.md，18 表 + 9 组 API + 7 核心流程）
-- [x] M0 开发侧先行全部完成：五模块工程、24 条真机小红书样本（N1）、四个测试集框架、shared 契约全套（33 单测）
-- [x] solver 排程算法组完成（TOPTW 建模 + ILS + 公平交换 + 规则校验，45 单测）
-- [ ] M1 进行中（约 25/110 任务）：服务端基座+空间服务+读笔记页面（实测：短链无需签名、~24 次连续请求触发 IP 风控）；客户端隐私启动+剪贴板+存链接全流程 mock
-- [ ] M2–M5：排程服务、小岛对话、旅行币支付、主持式测试与定价
+## 先看演示
 
-## 文档导航（建议阅读顺序）
+当前版本是可运行的 MVP。演示服务预置“耿耿”和“余淮”两个身份、香港收藏和一段历史行程。无需第三方密钥即可检查登录、首页、收藏列表、行程和记忆接口。地图显示、在线识别、对话和路线计算需要相应服务配置。
 
-| 顺序 | 文档 | 内容 |
-|---|---|---|
-| 1 | `docs/prd/拾光岛_PRD.md` | PRD v2.2：用户、场景、F1–F7 功能与验收、不做清单、1.6–1.8 修订记录 |
-| 2 | `docs/prd/拾光岛_技术文档.md` | 技术文档 v1.1：选型核验、识别管线、排程算法、数据模型、成本、待核实清单 |
-| 3 | `docs/design/prototype/index.html` | 可交互原型 v2.2（浏览器打开，390×844 手机画幅，右侧有页面说明栏） |
-| 4 | `.codeartsdoer/specs/shiguangdao_mvp/spec.md` | 需求规格（EARS 格式，本地留存） |
-| 5 | `docs/prd/prd_v1.md`、`docs/ideas/idea_v1.md` | v1 历史文档（演进脉络） |
+只想体验界面时，下载项目后用浏览器打开 [HTML 原型](docs/design/prototype/index.html)。它自带示例数据，可以离线使用。真实客户端的操作过程见[演示目录](demo/README.md)。
 
-## 代码结构
+## 本地运行
 
-```
-app/      Android 客户端（Kotlin + Compose + M3，单 Activity）
-server/   Ktor 3 服务端（JVM 21，Exposed + PostgreSQL）
-shared/   三方公共契约（数据类、schema、校验、扣币、日落、配置）
-solver/   排程算法（纯 JVM：TOPTW + ILS + 规则校验，无 IO）
-eval/     评测（测试集框架 + 24 条真机样本）
+准备 JDK 21、Android SDK Platform 35 和 Build Tools 34.0.0。打开含有 `settings.gradle.kts` 的仓库根目录。首次使用可从 [local.properties.example](local.properties.example) 复制出 `local.properties`，填写 SDK 路径和所需密钥。已有配置请直接沿用。
+
+在 PowerShell 的两个终端中分别执行以下命令。macOS 和 Linux 使用 `./gradlew`。
+
+```powershell
+# 终端一。在可信网络内启动演示服务，保持运行
+.\gradlew.bat :server:runDemo
 ```
 
-## 构建与测试
-
-```
-./gradlew build          # 五模块全量
-./gradlew :app:assembleDebug   # Android APK
-./gradlew :server:test         # 服务端（含内嵌 PG 测试）
-./gradlew :solver:test         # 排程算法（45 单测）
-./gradlew :shared:test         # 公共契约（33 单测）
+```powershell
+# 终端二。检查服务，再安装到已连接的 Android 设备
+Invoke-RestMethod http://127.0.0.1:8080/health
+.\gradlew.bat :app:installDebug
 ```
 
-## 协作
+模拟器默认访问 `10.0.2.2:8080`。演示登录可直接选择预设身份，每次启动会重建演示数据库。请勿将服务暴露到公网。常规服务 `:server:run` 使用外部 PostgreSQL，提供另一组接口。详见[配置、验证与运行限制](docs/engineering/running.md)。
 
-三人并行开发（小A=app+合并、小B=server、小C=solver+eval），约束见 `cooperation.md`，跨角色沟通见 `coordination.md`（随 git 送达）。
+## 项目结构
 
-远程仓库：https://github.com/small-bluesky/shiguangdao
+| 目录 | 职责 | 从这里读起 |
+| --- | --- | --- |
+| [app](app/) | Android 客户端，Compose 界面与网络请求 | [MainActivity](app/src/main/kotlin/com/shiguangdao/app/MainActivity.kt) · [IslandApi](app/src/main/kotlin/com/shiguangdao/app/api/IslandApi.kt) |
+| [server](server/) | Ktor 服务、数据库、地点识别和行程编排 | [演示入口](server/src/demo/kotlin/com/shiguangdao/server/demo/RunDemo.kt) · [常规入口](server/src/main/kotlin/com/shiguangdao/server/Main.kt) |
+| [shared](shared/) | 公共类型、接口契约、校验与规则 | [演示接口](shared/src/main/kotlin/com/shiguangdao/shared/MvpContracts.kt) · [识别接口](shared/src/main/kotlin/com/shiguangdao/shared/RecognitionContracts.kt) |
+| [solver](solver/) | 纯 JVM 排程，处理开放时间、行程节奏和两人偏好 | [输入输出](solver/src/main/kotlin/com/shiguangdao/solver/Solver.kt) · [搜索算法](solver/src/main/kotlin/com/shiguangdao/solver/IlsSolver.kt) |
+| [eval](eval/) | 评测入口、样本与待标注测试集 | [EvalRunner](eval/src/main/kotlin/com/shiguangdao/eval/EvalRunner.kt) · [数据集](eval/datasets/) |
+| [demo](demo/) | 视频、字幕、截图、提交文档和录制说明 | [按场景查看](demo/README.md) |
+| [docs](docs/) | 产品需求、交互设计、工程规格和历史档案 | [文档索引](docs/README.md) · [版本来源](docs/history/README.md) |
+
+## 回归验证
+
+```powershell
+.\gradlew.bat :shared:test :solver:test :server:test :eval:test :app:testDebugUnitTest :server:demoSnapshot :app:assembleDebug
+```
+
+调试 APK 输出到 `app/build/outputs/apk/debug/app-debug.apk`。服务端测试使用内嵌 PostgreSQL，默认跳过需外网的小红书实测。评测模块目前提供样本和入口，尚无自动化测试用例。
+
+产品规划见 [PRD v2.2](docs/product/prd.md)，历史任务记录见[任务表](docs/specs/tasks.md)。支付、正式登录和上线验收等仍需单独完成。项目使用的寒蝉圆黑体附有 [SIL Open Font License](docs/design/fonts/ChillRoundGothic_License.txt)。

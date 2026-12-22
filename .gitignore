@@ -1,14 +1,32 @@
-# Gradle
+# Gradle / Android
 .gradle/
 build/
 !gradle/wrapper/gradle-wrapper.jar
+*.apk
+*.aab
+*.apks
+.cxx/
+.externalNativeBuild/
 
-# Android / IDE
+# 本地配置和签名
 local.properties
+*.keystore
+*.jks
+*.p12
+*.key
+.env
+.env.*
+!.env.example
+
+# IDE 和旧开发工具
 .idea/
 *.iml
 captures/
 .kotlin/
+.codeartsdoer/
+.security/
+.DS_Store
+Thumbs.db
 
 # JVM
 *.hprof
@@ -17,5 +35,10 @@ hs_err_pid*
 # 日志与临时
 *.log
 tmp/
-# 本地构建环境（JDK/Gradle/Android SDK，不入库）
-tools/
+
+# 本机工作树、历史交付包、构建工具与演示数据
+/.worktrees/
+/.local/
+/tools/
+*.bundle
+/shiguangdao_*.zip
